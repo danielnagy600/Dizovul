@@ -65,6 +65,7 @@ Desktop.ini
 
 # ---- Helyi biztonsági mentések (Claude készítette, git mellett nem kellenek) ----
 /_backup_*/
+/_backup/
 
 # Nagy assetek (nem verziókezelt, külön mentés)
 /Assets/Models/

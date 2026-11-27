@@ -7,10 +7,15 @@ public class LordOfLie : MonoBehaviour
     public GameObject DiePicture;
     public GameObject Stone;
     private GameObject CloneDiePicture;
+    private bool triggered;
+    private DizovulMovement player;
 
 
     void OnTriggerEnter(Collider otherObject)
     {
+        if (triggered || !otherObject.CompareTag("Player")) return;
+        triggered = true;
+        player = otherObject.GetComponent<DizovulMovement>();
       Stone.GetComponent<Rigidbody>().useGravity = true;
       StartCoroutine("Wait");
     }
@@ -25,6 +30,8 @@ public class LordOfLie : MonoBehaviour
     private IEnumerator ShowDiePicture()
     {
         CloneDiePicture = Instantiate(DiePicture);
+        if (player == null) player = FindFirstObjectByType<DizovulMovement>();
+        if (player != null) player.Kill(); // halál animáció, majd RestartDelay után újraindul
         yield return new WaitForSeconds(4);
         
     }

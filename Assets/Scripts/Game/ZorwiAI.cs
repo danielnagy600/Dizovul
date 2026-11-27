@@ -38,6 +38,7 @@ public class ZorwiAI : MonoBehaviour
     {
         animator = GetComponent<Animator>();
         animator.applyRootMotion = false; // a szkript mozgatja, ne a Mixamo klip
+        if (GetComponent<ZorwiHealth>() == null) gameObject.AddComponent<ZorwiHealth>(); // Dizovul 3 ütéssel megölheti
     }
 
     void Start()

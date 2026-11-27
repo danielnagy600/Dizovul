@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class Fight1 : StateMachineBehaviour
+public class Fight1End : StateMachineBehaviour
 {
 
     private int fight1Hash;
