@@ -1,0 +1,88 @@
+# ---- Unity által generált mappák (a Unity újraépíti őket) ----
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Asset Store Tools
+/[Aa]ssets/AssetStoreTools*
+
+# Burst debug információk
+/[Aa]ssets/*_BurstDebugInformation_DoNotShip/
+
+# ---- IDE / Visual Studio ----
+.vs/
+.vscode/
+.idea/
+.consulo/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+UpgradeLog*.htm
+UpgradeLog*.XML
+
+# Metafájlok a fenti kihagyott elemekhez
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# Crashlytics
+crashlytics-build.properties
+
+# Build kimenetek
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# Gradle cache (Android)
+.gradle/
+
+# Automatikusan generált streaming asset-ek (Addressables)
+/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# ---- Operációs rendszer ----
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# ---- Helyi biztonsági mentések (Claude készítette, git mellett nem kellenek) ----
+/_backup_*/
+
+# Nagy assetek (nem verziókezelt, külön mentés)
+/Assets/Models/
+/Assets/Models.meta
+/Assets/Environment/
+/Assets/Environment.meta
+/Assets/Characters/
+/Assets/Characters.meta
+/Assets/Wispy Sky/
+/Assets/Wispy Sky.meta
+/Assets/Rocks and Boulders 2/
+/Assets/Rocks and Boulders 2.meta
+/Assets/Toby Fredson/
+/Assets/Toby Fredson.meta
+/Assets/Free_SpeedTrees/
+/Assets/Free_SpeedTrees.meta
+/Assets/Ground textures pack/
+/Assets/Ground textures pack.meta
+
+# Véletlenül a ProjectSettings-be került másik Unity projekt (3D Game Kit, ~6,7 GB)
+/ProjectSettings/My project/
