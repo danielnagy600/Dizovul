@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 public class DizovulMovement : MonoBehaviour
 {
@@ -22,12 +23,18 @@ public class DizovulMovement : MonoBehaviour
     private int fight1Hash;
     private int fight2Hash;
 
+    public float RestartDelay = 3f;   // halál után ennyi másodperc múlva újraindul a jelenet
+    private bool isDead;
+    public bool IsDead => isDead;
+
     private int _life;
     public int LifeHandler {
         set
-        {   if ((_life + value) > 8) _life = 8;
-            else _life = value+_life;
+        {
+            if (isDead) return;
+            _life = Mathf.Clamp(_life + value, 0, 8);
             FindObjectOfType<Slider>().value = _life;
+            if (_life <= 0) Die();
         } 
        
     }
@@ -45,6 +52,8 @@ public class DizovulMovement : MonoBehaviour
 
 
     void Update() {
+        if (isDead) return;
+
         InputX = Input.GetAxis("Horizontal");
         InputZ = Input.GetAxis("Vertical");
         isFight1 = Input.GetAxis("Fire1");
@@ -91,6 +100,20 @@ public class DizovulMovement : MonoBehaviour
         seged = new Vector3(transform.position.x, transform.position.y, (transform.position.z + InputZ * 0.01f));
         transform.position = seged;
         //A vigág koordinátája szerint dolgozik
+    }
+
+    private void Die()
+    {
+        isDead = true;
+        animator.SetFloat("Speed", 0f);
+        animator.CrossFadeInFixedTime("Death", 0.15f);
+        StartCoroutine(RestartAfterDelay());
+    }
+
+    private IEnumerator RestartAfterDelay()
+    {
+        yield return new WaitForSeconds(RestartDelay);
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     private void Attack(float isFight1)

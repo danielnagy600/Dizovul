@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.VFX;
-using UnityEngine.Experimental.VFX;
 
 public class LordOfTruth : MonoBehaviour
 {
