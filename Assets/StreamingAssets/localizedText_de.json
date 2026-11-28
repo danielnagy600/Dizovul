@@ -21,5 +21,6 @@
   "replayButton": "Neu starten",
   "menuButton": "Menü",
   "youLoseText": "Du bist gesrorben!",
-  "youWinText": "Du gewinnst!"
+  "youWinText": "Du gewinnst!",
+  "defeatMuccerText": "Besiege zuerst Muccer!"
 }

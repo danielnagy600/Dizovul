@@ -11,6 +11,9 @@ public class LocalizedTMP : MonoBehaviour
     private void Awake()
     {
         _text = GetComponent<TMP_Text>();
+        // Ha a komponens a gomb objektumán van (pl. a halálkép Kilépés gombján), a gyerek szövegét fordítja
+        if (_text == null) _text = GetComponentInChildren<TMP_Text>(true);
+        if (_text == null) Debug.LogWarning($"LocalizedTMP: nincs TextMeshPro szöveg a(z) '{name}' objektumon ({key})", this);
     }
 
     private void OnEnable()
@@ -33,6 +36,7 @@ public class LocalizedTMP : MonoBehaviour
     public void ChangeLanguage()
     {
         LocalizationManager manager = LocalizationManager.instance;
+        if (_text == null) return;
         if (manager == null || !manager.IsLoaded)
             return; // Majd a LanguageChanged esemény frissíti.
 

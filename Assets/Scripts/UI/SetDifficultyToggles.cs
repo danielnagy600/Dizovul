@@ -6,7 +6,7 @@ using UnityEngine.UI;
 public class SetDifficultyToggles : MonoBehaviour
 {
     public GameObject Contorller;
-    public SettingsData CurrentSettingsData;
+    [System.NonSerialized] public SettingsData CurrentSettingsData; // futáskor töltődik be, nem a jelenetből
 
     public GameObject Easy;
     public GameObject Medium;

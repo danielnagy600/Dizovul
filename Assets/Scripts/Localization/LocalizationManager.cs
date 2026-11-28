@@ -19,7 +19,7 @@ public class LocalizationManager : MonoBehaviour
     /// <summary>Akkor sül el, amikor egy új nyelvi fájl betöltődött.</summary>
     public static event Action LanguageChanged;
 
-    public Dictionary<string, string> localizedText;
+    [NonSerialized] public Dictionary<string, string> localizedText; // a JSON-ból töltődik be
 
     public bool IsLoaded => localizedText != null;
 

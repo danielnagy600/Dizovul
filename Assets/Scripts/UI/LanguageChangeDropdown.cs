@@ -5,7 +5,7 @@ using TMPro;
 
 public class LanguageChangeDropdown : MonoBehaviour
 {
-    public SettingsData CurrentSettingsData;
+    [System.NonSerialized] public SettingsData CurrentSettingsData; // futáskor töltődik be, nem a jelenetből
     private TMP_Dropdown _languageChangeDropdown;
     public GameObject Contorller;
     //private IEnumerator coroutine;

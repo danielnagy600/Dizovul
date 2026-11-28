@@ -47,7 +47,7 @@ public class LordOfTruth : MonoBehaviour
     private IEnumerator ShowDiePicture()
     {
         yield return new WaitForSeconds(FireVisibleTime);
-        if (player == null) player = FindFirstObjectByType<DizovulMovement>();
+        if (player == null) player = FindAnyObjectByType<DizovulMovement>();
         if (player != null) player.ShowDiePicture(DiePicture);
         else CloneDiePicture = Instantiate(DiePicture);
         if (player != null) player.Kill(); // halál animáció, majd RestartDelay után újraindul

@@ -36,7 +36,7 @@ public class NavigationController : MonoBehaviour
             foreach (AudioListener l in root.GetComponentsInChildren<AudioListener>(true))
                 l.enabled = false;
             foreach (UnityEngine.EventSystems.EventSystem es in root.GetComponentsInChildren<UnityEngine.EventSystems.EventSystem>(true))
-                if (es != UnityEngine.EventSystems.EventSystem.current || FindObjectsByType<UnityEngine.EventSystems.EventSystem>(FindObjectsSortMode.None).Length > 1)
+                if (es != UnityEngine.EventSystems.EventSystem.current || FindObjectsByType<UnityEngine.EventSystems.EventSystem>().Length > 1)
                     es.enabled = false;
         }
     }

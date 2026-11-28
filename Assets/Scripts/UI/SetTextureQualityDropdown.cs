@@ -6,7 +6,7 @@ using TMPro;
 
 public class SetTextureQualityDropdown : MonoBehaviour
 {
-    public SettingsData CurrentSettingsData;
+    [System.NonSerialized] public SettingsData CurrentSettingsData; // futáskor töltődik be, nem a jelenetből
     private TMP_Dropdown _textureQualityDropdown;
     public GameObject Contorller;
 

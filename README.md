@@ -8,7 +8,7 @@ A játék kezdetén megjelenő üzenet szerint a feladat:
 
 > Küzdj meg a démonokkal és juss át Xibalba elátkozott földjén, hogy megtaláld a tudás gyümölcsét.
 
-Útközben a játékosnak csapdákat kell elkerülnie, rejtvényeket kell megfejtenie, és meg kell küzdenie a Zorwi nevű démonnal. Az első csapdánál az igazság, a hazugság és a bölcsesség istenei három kaput őriznek, és ellentmondásos tanácsokat adnak. Csak az juthat tovább, aki kitalálja, melyik út a helyes. A második csapda rejtvénye egy prímszámra épülő titkosítás.
+Útközben a játékosnak csapdákat kell elkerülnie, rejtvényeket kell megfejtenie, és meg kell küzdenie a démonokkal: Zorwival, Gazorral, végül a főellenséggel, Muccerrel. A tudás gyümölcsét csak Muccer legyőzése után szerezheti meg. Az első csapdánál az igazság, a hazugság és a bölcsesség istenei három kaput őriznek, és ellentmondásos tanácsokat adnak. Csak az juthat tovább, aki kitalálja, melyik út a helyes. A második csapda rejtvénye egy prímszámra épülő titkosítás.
 
 ## Funkciók
 
@@ -36,9 +36,28 @@ A játék kezdetén megjelenő üzenet szerint a feladat:
 - Ha a játékos 20 méternél messzebbre jut, feladja az üldözést.
 - **Közepes szinten Dizovul 3 ütésével meghal** (Könnyűn 2, Nehézen 4 ütéssel): lejátssza a halál animációt, kikapcsolnak az ütközői, és 6 másodperc múlva eltűnik.
 
+### Ellenség: Gazor
+
+- Alszik, amíg Dizovul 7 méternél közelebb nem ér hozzá, vagy meg nem üti. Ekkor felébred és üldözni kezdi.
+- Messziről (6 méter felett) fut, közelebbről sétál. 3–5,5 méterről időnként ráugrik a játékosra (ugró támadás), közelről két ütés között váltogatva sebez (Könnyű és Közepes szinten 1, Nehéz szinten 2 életpontot találatonként).
+- Ébren 14 méterről, 160°-os látómezőben veszi észre a játékost; ha az 25 méternél messzebbre jut, megáll.
+- Erősebb Zorwinál: **Közepes szinten 4 ütéssel hal meg** (Könnyűn 3, Nehézen 5 ütéssel), utána 6 másodperc múlva eltűnik.
+
+### Főellenség: Muccer
+
+- Egy helyben áll, amíg meg nem látja Dizovult (16 méterről, 160°-os látómezőben). Ekkor felordít, és üldözni kezdi: messziről fut, közelről sétál.
+- Közelről két ütés között váltogat (Könnyű szinten 1, Közepes és Nehéz szinten 2 életpontot sebez). 5–13 méterről időnként varázslövedéket lő, amely oldalra lépéssel kikerülhető (Könnyű és Közepes szinten 1, Nehéz szinten 2 életpontot sebez).
+- Ha megütik, legfeljebb 5 másodpercenként megtántorodik, így nem lehet folyamatosan sakkban tartani.
+- Fél életnél újra felordít és feldühödik: gyorsabban mozog és sűrűbben támad.
+- **Közepes szinten 8 ütéssel hal meg** (Könnyűn 6, Nehézen 10 ütéssel). A teste a pályán marad.
+
+### A tudás gyümölcse (a játék vége)
+
+Az almákat csak Muccer legyőzése után lehet felvenni. Ha Dizovul előbb odaér, megjelenik az „Előbb győzd le Muccert!” felirat. Muccer halála után az almát felvéve megjelenik a győzelmi kép, a karakter megáll, és az egérkurzor újra látszik.
+
 ### Halál és újraindulás
 
-Ha Dizovul életereje 0-ra csökken, vagy csapdába esik, lejátszódik a halál animáció, és megjelenik a halálkép (akár Zorwi ölte meg, akár csapda vagy szakadék). 3 másodperc múlva a jelenet elölről indul. Halál után a karakter már nem irányítható, és Zorwi sem támad tovább.
+Ha Dizovul életereje 0-ra csökken, vagy csapdába esik, lejátszódik a halál animáció, és megjelenik a halálkép (akár egy ellenfél ölte meg, akár csapda vagy szakadék). 3 másodperc múlva a jelenet elölről indul. Halál után a karakter már nem irányítható, és az ellenfelek sem támadnak tovább.
 
 ### Menü
 
@@ -67,6 +86,12 @@ A nehézség a játék (újra)indulásakor lép életbe (`DifficultySettings.cs`
 | Dizovul kezdő élete | 6 | 4 | 3 |
 | Zorwi sebzése ütésenként | 1 | 1 | 2 |
 | Ennyi ütéssel hal meg Zorwi | 2 | 3 | 4 |
+| Gazor sebzése találatonként | 1 | 1 | 2 |
+| Ennyi ütéssel hal meg Gazor | 3 | 4 | 5 |
+| Muccer ütése | 1 | 2 | 2 |
+| Muccer varázslövedéke | 1 | 1 | 2 |
+| Ennyi ütéssel hal meg Muccer | 6 | 8 | 10 |
+| Lándzsacsapda sebzése találatonként | 1 | 1 | 2 |
 
 ### Lokalizáció
 
@@ -120,7 +145,14 @@ Scripts/
 ├── Game/          Játéklogika
 │   ├── DizovulMovement.cs     Mozgás, ugrás, támadás, életerő, halál, halálkép és újraindulás
 │   ├── ZorwiAI.cs             Zorwi észlelése, üldözése és támadása
-│   ├── ZorwiHealth.cs         Zorwi élete (nehézségtől függően 2–4 ütés), halála
+│   ├── EnemyHealth.cs         Közös ellenség-élet (ütések, halál)
+│   ├── ZorwiHealth.cs         Zorwi élete (nehézségtől függően 2–4 ütés)
+│   ├── GazorAI.cs             Gazor alvása, üldözése, ütése és ugró támadása
+│   ├── GazorHealth.cs         Gazor élete (nehézségtől függően 3–5 ütés)
+│   ├── MuccerAI.cs            A főellenség: üldözés, ütés, varázslat, ordítás, düh
+│   ├── MuccerHealth.cs        Muccer élete (6–10 ütés), legyőzöttség ellenőrzése
+│   ├── MuccerMagicBolt.cs     Muccer varázslövedéke
+│   ├── FruitOfKnowledge.cs    Az alma: csak Muccer halála után vehető fel, győzelem
 │   ├── LordOfLie.cs           Kőomlás csapda
 │   ├── LordOfTruth.cs         Tűz csapda (VFX Graph)
 │   ├── FallStones.cs          Leeső kövek
@@ -158,6 +190,8 @@ További szkriptek:
 
 - `Assets/HideCursor.cs`: elrejti az egérkurzort a játékban.
 - `Assets/Editor/ZorwiAnimatorSetup.cs`: szerkesztőbővítmény (**Tools › Dizovul › Zorwi Animator beállítása**), amely létrehozza Zorwi Animator Controllerének paramétereit és átmeneteit.
+- `Assets/Editor/GazorSetup.cs`: szerkesztőbővítmény (**Tools › Dizovul › Gazor beállítása**), amely felépíti Gazor Animator Controllerét, ismétlődőre állítja a mozgásklipjeit, és a Gazor prefabra teszi a GazorAI és GazorHealth komponenst. A projekt megnyitásakor magától lefut, ha még nincs beállítva.
+- `Assets/Editor/MuccerSetup.cs`: szerkesztőbővítmény (**Tools › Dizovul › Muccer és a tudás gyümölcse beállítása**), amely felépíti Muccer Animator Controllerét, a Muccer prefabra teszi a MuccerAI és MuccerHealth, az Apple prefabra a FruitOfKnowledge komponenst. A projekt megnyitásakor magától lefut, ha még nincs beállítva.
 
 ## Megnyitás és futtatás
 

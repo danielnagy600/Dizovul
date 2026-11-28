@@ -3,31 +3,89 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
+// Dizovul irányítása. A mozgás az Invector Third Person Controller (Melee Combat Template)
+// mintáját követi: séta/futás/sprint, gurulás, lágy gyorsulás és fordulás, lejtőkezelés,
+// coyote time és ugráspuffer, kardkombó, valamint opcionális célpontrögzítés (lock-on).
+// A billentyűk is az Invectoréi: Shift = sprint, CapsLock = séta, Q = gurulás, Tab = lock-on.
 public class DizovulMovement : MonoBehaviour
 {
+    // Egy kombólépés: melyik Animator állapotot játssza le, mikor talál, mikortól lehet továbbütni.
+    [System.Serializable]
+    public class ComboStep
+    {
+        public string State = "Fight1";
+        [Range(0f, 1f)] public float HitPoint = 0.4f;   // az animáció ennyi részénél talál
+        [Range(0f, 1f)] public float ExitPoint = 0.8f;  // innen jöhet a következő lépés, vagy vége a kombónak
+        public int BonusDamage = 0;                     // az AttackDamage-hez adódik
+        public float StepForward = 0.6f;                // ütés közben ennyit lép előre (m)
+
+        public ComboStep() { }
+        public ComboStep(string state, float hit, float exit, int bonus, float step)
+        {
+            State = state; HitPoint = hit; ExitPoint = exit; BonusDamage = bonus; StepForward = step;
+        }
+    }
+
     private CharacterController controller;
     private Animator animator;
 
     [Header("Mozgás")]
-    public float Speed = 4f;
+    public float Speed = 4f;               // futási sebesség (alap)
     public float TurnSpeed = 12f;          // milyen gyorsan fordul a haladási irányba
+    public float Acceleration = 20f;       // m/s²: milyen gyorsan éri el a célsebességet
+    public float Deceleration = 25f;       // m/s²: milyen gyorsan áll meg, ha elengedjük
     public float InputX;
     public float InputZ;
     public Transform mainCameraTransform;
 
+    [Header("Séta / sprint")]
+    public KeyCode WalkToggleKey = KeyCode.CapsLock;
+    [Range(0.1f, 1f)] public float WalkSpeedMultiplier = 0.45f;
+    public KeyCode SprintKey = KeyCode.LeftShift;
+    public float SprintSpeedMultiplier = 1.5f;
+    public float SprintAnimationSpeed = 1.25f; // sprint közben ennyivel gyorsabb a futás animáció
+
     [Header("Ugrás")]
     public float JumpHeight = 1.2f;        // méterben
     public float AirControl = 0.8f;        // levegőben ennyi része marad az irányíthatóságnak
+    public float CoyoteTime = 0.15f;       // a perem elhagyása után még ennyi ideig lehet ugrani
+    public float JumpBuffer = 0.15f;       // földet érés előtt ennyivel korábban lenyomott ugrás is érvényes
+    public float FallGravityMultiplier = 1.6f; // lefelé gyorsabban esik: kevésbé "lebegős" ugrás
+    public float LowJumpMultiplier = 1.8f;     // ha hamar elengedi a Space-t, alacsonyabbat ugrik
     private const float Gravity = -9.81f;
     private const float GroundStick = -2f; // a talajhoz nyomja a karaktert (lejtőn ne "lebegjen")
 
-    [Header("Támadás")]
-    public float AttackCooldown = 0.8f;    // két ütés között
-    public float AttackMoveLock = 0.6f;    // ütés közben ennyi ideig nem csúszik
-    public float HitDelay = 0.35f;         // az ütés indítása után ennyivel talál
+    [Header("Lejtők")]
+    public float SteepSlideSpeed = 6f;     // a CharacterController Slope Limitjénél meredekebb lejtőn ilyen gyorsan csúszik le
+
+    [Header("Gurulás")]
+    public KeyCode RollKey = KeyCode.Q;
+    public string RollState = "Roll";      // ha az Animatorban van ilyen állapot, azt játssza le
+    public float RollDistance = 4f;
+    public float RollDuration = 0.65f;
+    public float RollCooldown = 0.9f;
+    public float RollInvulnerability = 0.45f; // ennyi ideig nem sebződik a gurulás kezdetétől
+    public AnimationCurve RollSpeedCurve = new AnimationCurve(
+        new Keyframe(0f, 1.4f), new Keyframe(0.6f, 1.1f), new Keyframe(1f, 0.2f)); // eleje gyors, a vége lassul
+
+    [Header("Célpontrögzítés (lock-on)")]
+    public bool LockOnEnabled = false;     // alapból kikapcsolva
+    public KeyCode LockOnKey = KeyCode.Tab;
+    public float LockOnRange = 12f;
+
+    [Header("Támadás (kombó)")]
     public float AttackRange = 1.8f;
     [Range(0, 180)] public float AttackAngle = 70f; // ekkora szögben előtte talál
     public int AttackDamage = 1;
+    public float ComboCooldown = 0.35f;    // a kombó vége után ennyi ideig nem lehet újrakezdeni
+    public float AttackTurnSpeed = 20f;    // ütés elején ilyen gyorsan fordul a nyomott irányba
+    public ComboStep[] LightCombo =
+    {
+        new ComboStep("Fight1", 0.35f, 0.75f, 0, 0.5f),
+        new ComboStep("Attack1", 0.40f, 0.80f, 0, 0.5f),
+        new ComboStep("Attack2", 0.45f, 0.85f, 1, 0.8f),
+    };
+    public ComboStep HeavyAttack = new ComboStep("Fight2", 0.45f, 0.8f, 1, 0.8f);
 
     public float RestartDelay = 3f;   // halál után ennyi másodperc múlva újraindul a jelenet
 
@@ -35,53 +93,102 @@ public class DizovulMovement : MonoBehaviour
     public GameObject DiePicture;     // ha üres, a jelenet csapdáinál beállított halálképet használja
     private GameObject shownDiePicture;
 
-    private Vector3 velocity;
+    private const string FreeMoveState = "Free Move";
+
+    private Vector3 velocity;          // csak a függőleges összetevő számít
+    private Vector3 planarVelocity;    // vízszintes sebesség (lágy gyorsuláshoz)
     private bool isJumping;
+    private bool isWalking;
+    private bool isSprinting;
+    private float lastGroundedTime = -10f;
+    private float lastJumpPressedTime = -10f;
+
+    // kombó állapota
+    private ComboStep currentStep;
+    private int comboIndex = -1;       // -1: nem támad; LightCombo index, vagy int.MaxValue a nehéz ütésnél
+    private float stepStartTime;
+    private bool stepHitDone;
+    private bool stepEntered;
+    private bool comboQueued;
     private float nextAttackTime;
-    private float attackLockUntil;
-    private float pendingHitTime = -1f;
+
+    // gurulás állapota
+    private float rollStartTime;
+    private float rollUntil;
+    private float nextRollTime;
+    private float invulnerableUntil;
+    private Vector3 rollDirection;
+    private bool rollAnimated;
+
+    private Vector3 groundNormal = Vector3.up;
+    private Vector3 lastGroundNormal = Vector3.up;
+    private bool groundHitThisFrame;
+    private float defaultStepOffset;
+
+    private EnemyHealth lockTarget;
+    public EnemyHealth LockTarget => lockTarget;
 
     private int jumpHash;
-    private int fight1Hash;
-    private int fight2Hash;
     private int speedHash;
+    private int inputXHash;
+    private int inputZHash;
 
     private bool isDead;
     public bool IsDead => isDead;
+    private bool hasWon;
+    public bool HasWon => hasWon;   // megszerezte a tudás gyümölcsét: vége a játéknak
+    public bool IsRolling => Time.time < rollUntil;
+    public bool IsAttacking => comboIndex >= 0;
+    public bool IsInvulnerable => Time.time < invulnerableUntil;
 
     private int _life;
     public int LifeHandler {
         set
         {
-            if (isDead) return;
-            _life = Mathf.Clamp(_life + value, 0, 8);
-            Slider slider = FindObjectOfType<Slider>();
-            if (slider != null) slider.value = _life;
-            if (_life <= 0) Die();
+            if (value < 0 && IsInvulnerable) return; // gurulás közben nem sebződik
+            ChangeLife(value);
         }
+    }
+
+    private void ChangeLife(int value)
+    {
+        if (isDead || hasWon) return;
+        _life = Mathf.Clamp(_life + value, 0, 8);
+        Slider slider = FindAnyObjectByType<Slider>();
+        if (slider != null) slider.value = _life;
+        if (_life <= 0) Die();
     }
 
     void Start() {
         controller = GetComponent<CharacterController>();
         animator = GetComponent<Animator>();
         mainCameraTransform = GameObject.FindWithTag("MainCamera").transform;
+        defaultStepOffset = controller.stepOffset;
         jumpHash = Animator.StringToHash("Jump");
-        fight1Hash = Animator.StringToHash("isFight1");
-        fight2Hash = Animator.StringToHash("isFight2");
         speedHash = Animator.StringToHash("Speed");
+        inputXHash = Animator.StringToHash("InputX");
+        inputZHash = Animator.StringToHash("InputZ");
         LifeHandler = DifficultySettings.PlayerStartLife; // Könnyű: 6, Közepes: 4, Nehéz: 3
     }
 
     void Update() {
-        if (isDead) return;
+        if (isDead || hasWon) return;
 
         InputX = Input.GetAxis("Horizontal");
         InputZ = Input.GetAxis("Vertical");
 
-        bool grounded = controller.isGrounded;
+        if (Input.GetKeyDown(WalkToggleKey)) isWalking = !isWalking;
+        if (Input.GetButtonDown("Jump")) lastJumpPressedTime = Time.time;
 
-        // --- Land / ugrás ---
-        if (grounded && velocity.y < 0f)
+        // --- Talaj és lejtő ---
+        lastGroundNormal = groundNormal;
+        float slopeAngle = Vector3.Angle(lastGroundNormal, Vector3.up);
+        bool onSteepSlope = controller.isGrounded && slopeAngle > controller.slopeLimit;
+        bool grounded = controller.isGrounded && !onSteepSlope;
+        if (grounded) lastGroundedTime = Time.time;
+        controller.stepOffset = grounded ? defaultStepOffset : 0f; // levegőben ne akadjon fel a peremeken
+
+        if (controller.isGrounded && velocity.y < 0f)
         {
             velocity.y = GroundStick;
             if (isJumping)
@@ -91,29 +198,7 @@ public class DizovulMovement : MonoBehaviour
             }
         }
 
-        bool attacking = Time.time < attackLockUntil;
-
-        if (grounded && !attacking && Input.GetButtonDown("Jump"))
-        {
-            velocity.y = Mathf.Sqrt(JumpHeight * -2f * Gravity);
-            isJumping = true;
-            animator.SetBool(jumpHash, true);
-        }
-
-        // --- Támadás ---
-        if (grounded && Time.time >= nextAttackTime)
-        {
-            if (Input.GetButtonDown("Fire1")) StartAttack(fight1Hash);
-            else if (Input.GetButtonDown("Fire2")) StartAttack(fight2Hash);
-        }
-
-        if (pendingHitTime > 0f && Time.time >= pendingHitTime)
-        {
-            pendingHitTime = -1f;
-            DealDamage();
-        }
-
-        // --- Mozgás a kamera vízszintes iránya szerint ---
+        // --- Mozgásirány a kamera vízszintes iránya szerint ---
         Vector3 camForward = mainCameraTransform.forward;
         Vector3 camRight = mainCameraTransform.right;
         camForward.y = 0f;
@@ -124,60 +209,359 @@ public class DizovulMovement : MonoBehaviour
         Vector3 move = InputX * camRight + InputZ * camForward;
         move = Vector3.ClampMagnitude(move, 1f); // átlósan se legyen gyorsabb
 
-        if (attacking) move = Vector3.zero;
-        float control = grounded ? 1f : AirControl;
+        UpdateLockOn();
+        UpdateCombo(grounded, move);
 
-        // A karakter csak függőleges tengely körül fordul, sosem dől el
-        if (move.sqrMagnitude > 0.001f)
+        bool attacking = IsAttacking;
+        bool rolling = IsRolling;
+        if (!rolling && rollAnimated) EndRollAnimation();
+
+        // --- Ugrás: coyote time + ugráspuffer ---
+        bool canJump = !isJumping && !attacking && !rolling && Time.time - lastGroundedTime <= CoyoteTime;
+        if (canJump && Time.time - lastJumpPressedTime <= JumpBuffer)
         {
-            Quaternion target = Quaternion.LookRotation(move, Vector3.up);
-            transform.rotation = Quaternion.Slerp(transform.rotation, target, TurnSpeed * Time.deltaTime);
+            velocity.y = Mathf.Sqrt(JumpHeight * -2f * Gravity);
+            isJumping = true;
+            lastJumpPressedTime = -10f;
+            lastGroundedTime = -10f; // ne lehessen a levegőben még egyszer
+            animator.SetBool(jumpHash, true);
         }
 
-        velocity.y += Gravity * Time.deltaTime;
-        Vector3 motion = move * Speed * control + Vector3.up * velocity.y;
-        controller.Move(motion * Time.deltaTime);
+        // --- Gurulás (az ütést is megszakíthatja, ha az már talált) ---
+        bool canRoll = grounded && !rolling && Time.time >= nextRollTime && (!attacking || stepHitDone);
+        if (canRoll && Input.GetKeyDown(RollKey))
+        {
+            StartRoll(move);
+            rolling = true;
+            attacking = false;
+        }
 
-        animator.SetFloat(speedHash, move.sqrMagnitude);
+        isSprinting = grounded && !attacking && !rolling && !isWalking && Input.GetKey(SprintKey) && move.sqrMagnitude > 0.25f;
+        float speedMultiplier = isSprinting ? SprintSpeedMultiplier : (isWalking ? WalkSpeedMultiplier : 1f);
+
+        // --- Lágy gyorsulás / lassulás ---
+        if (rolling)
+        {
+            float t = Mathf.Clamp01((Time.time - rollStartTime) / RollDuration);
+            planarVelocity = rollDirection * (RollDistance / RollDuration) * RollSpeedCurve.Evaluate(t);
+        }
+        else if (attacking)
+        {
+            // ütés közben csak egy kicsit lép előre, nem csúszik
+            float stepSpeed = currentStep.StepForward / Mathf.Max(0.05f, StepDurationGuess());
+            bool stepping = !stepHitDone;
+            Vector3 target = stepping ? transform.forward * stepSpeed : Vector3.zero;
+            planarVelocity = Vector3.MoveTowards(planarVelocity, target, Deceleration * 2f * Time.deltaTime);
+        }
+        else
+        {
+            Vector3 targetVelocity = move * Speed * speedMultiplier;
+            float rate = targetVelocity.sqrMagnitude > planarVelocity.sqrMagnitude ? Acceleration : Deceleration;
+            if (!grounded) rate *= AirControl;
+            planarVelocity = Vector3.MoveTowards(planarVelocity, targetVelocity, rate * Time.deltaTime);
+        }
+
+        // --- Forgás: csak függőleges tengely körül, sosem dől el ---
+        Vector3 faceDir = Vector3.zero;
+        float turnSpeed = TurnSpeed;
+        if (rolling) faceDir = rollDirection;
+        else if (attacking)
+        {
+            // az ütés elején a célpont / nyomott irány felé fordul (Invector-szerűen)
+            if (!stepHitDone)
+            {
+                faceDir = lockTarget != null ? lockTarget.transform.position - transform.position : move;
+                turnSpeed = AttackTurnSpeed;
+            }
+        }
+        else if (lockTarget != null) faceDir = lockTarget.transform.position - transform.position;
+        else if (move.sqrMagnitude > 0.001f) faceDir = move;
+        faceDir.y = 0f;
+
+        if (faceDir.sqrMagnitude > 0.001f)
+        {
+            Quaternion target = Quaternion.LookRotation(faceDir, Vector3.up);
+            transform.rotation = Quaternion.Slerp(transform.rotation, target, turnSpeed * Time.deltaTime);
+        }
+
+        // --- Gravitáció: gyorsabb esés, változtatható ugrásmagasság ---
+        float gravity = Gravity;
+        if (velocity.y < 0f) gravity *= FallGravityMultiplier;
+        else if (isJumping && !Input.GetButton("Jump")) gravity *= LowJumpMultiplier;
+        velocity.y += gravity * Time.deltaTime;
+
+        // --- Lejtők ---
+        Vector3 horizontal = planarVelocity;
+        if (grounded && !isJumping && horizontal.sqrMagnitude > 0.0001f)
+        {
+            // A lejtő síkjára vetítve lefelé sem "ugrál" a karakter
+            float magnitude = horizontal.magnitude;
+            horizontal = Vector3.ProjectOnPlane(horizontal, lastGroundNormal).normalized * magnitude;
+        }
+
+        if (onSteepSlope)
+        {
+            // túl meredek: lecsúszik, nem tud felmászni
+            Vector3 slideDir = Vector3.ProjectOnPlane(Vector3.down, lastGroundNormal).normalized;
+            horizontal += slideDir * SteepSlideSpeed;
+        }
+
+        groundNormal = Vector3.up; // a Move közbeni ütközések frissítik
+        groundHitThisFrame = false;
+        controller.Move((horizontal + Vector3.up * velocity.y) * Time.deltaTime);
+
+        // --- Animáció ---
+        float animSpeed = 0f;
+        if (!attacking && !rolling && Speed > 0f)
+            animSpeed = Mathf.Clamp01(new Vector3(planarVelocity.x, 0f, planarVelocity.z).magnitude / Speed);
+        animator.SetFloat(speedHash, animSpeed, 0.08f, Time.deltaTime); // 0 = áll, ~0.5 = sétál, 1 = fut
+        if (!attacking && !rolling) animator.speed = isSprinting ? SprintAnimationSpeed : 1f;
+
+        Vector3 localMove = transform.InverseTransformDirection(move);
+        animator.SetFloat(inputXHash, localMove.x);
+        animator.SetFloat(inputZHash, localMove.z);
     }
 
-    private void StartAttack(int hash)
+    void OnControllerColliderHit(ControllerColliderHit hit)
     {
-        animator.SetBool(hash, true);
-        nextAttackTime = Time.time + AttackCooldown;
-        attackLockUntil = Time.time + AttackMoveLock;
-        pendingHitTime = Time.time + HitDelay;
+        // csak az alattunk lévő felület számít talajnak
+        if (hit.moveDirection.y > -0.3f || hit.normal.y <= 0f) return;
+        // több érintkezésnél a laposabb felület számít
+        if (!groundHitThisFrame || hit.normal.y > groundNormal.y) groundNormal = hit.normal;
+        groundHitThisFrame = true;
     }
 
-    // Az előtte lévő, közeli Zorwi(k) sebződnek
-    private void DealDamage()
+    // ---------------- Gurulás ----------------
+
+    private void StartRoll(Vector3 move)
     {
-        foreach (ZorwiHealth enemy in ZorwiHealth.All)
+        CancelCombo();
+        rollDirection = move.sqrMagnitude > 0.01f ? move.normalized : transform.forward;
+        rollDirection.y = 0f;
+        rollStartTime = Time.time;
+        rollUntil = Time.time + RollDuration;
+        nextRollTime = Time.time + RollCooldown;
+        invulnerableUntil = Time.time + RollInvulnerability;
+        transform.rotation = Quaternion.LookRotation(rollDirection, Vector3.up);
+
+        animator.speed = 1f;
+        rollAnimated = HasState(RollState);
+        if (rollAnimated) animator.CrossFadeInFixedTime(RollState, 0.08f);
+    }
+
+    private void EndRollAnimation()
+    {
+        rollAnimated = false;
+        if (!isDead) animator.CrossFadeInFixedTime(FreeMoveState, 0.15f);
+    }
+
+    // ---------------- Kardkombó ----------------
+
+    private void UpdateCombo(bool grounded, Vector3 move)
+    {
+        bool lightPressed = Input.GetButtonDown("Fire1");
+        bool heavyPressed = Input.GetButtonDown("Fire2");
+
+        if (!IsAttacking)
+        {
+            if (!grounded || IsRolling || Time.time < nextAttackTime) return;
+            if (lightPressed && LightCombo != null && LightCombo.Length > 0) StartStep(0, LightCombo[0]);
+            else if (heavyPressed && HeavyAttack != null) StartStep(int.MaxValue, HeavyAttack);
+            return;
+        }
+
+        float normalized = StepNormalizedTime(out bool entered);
+
+        // Ha az Animator már magától kilépett az állapotból, vége a lépésnek.
+        if (!entered && stepEntered)
+        {
+            EndCombo();
+            return;
+        }
+        if (entered) stepEntered = true;
+
+        // Biztonsági háló: ha az állapot nem indult el (rossz név), ne ragadjon be.
+        if (!entered && Time.time - stepStartTime > 0.5f)
+        {
+            Debug.LogWarning($"DizovulMovement: nincs '{currentStep.State}' állapot az Animatorban.");
+            EndCombo();
+            return;
+        }
+        if (!entered) return;
+
+        if (!stepHitDone && normalized >= currentStep.HitPoint)
+        {
+            stepHitDone = true;
+            DealDamage(AttackDamage + currentStep.BonusDamage);
+        }
+
+        // a következő ütést a lépés második felétől lehet "előre" lenyomni
+        bool isLight = comboIndex != int.MaxValue;
+        if (isLight && lightPressed && normalized >= currentStep.HitPoint * 0.5f) comboQueued = true;
+
+        if (normalized >= currentStep.ExitPoint)
+        {
+            int next = comboIndex + 1;
+            if (isLight && comboQueued && next < LightCombo.Length) StartStep(next, LightCombo[next]);
+            else EndCombo();
+        }
+    }
+
+    private void StartStep(int index, ComboStep step)
+    {
+        comboIndex = index;
+        currentStep = step;
+        stepStartTime = Time.time;
+        stepHitDone = false;
+        stepEntered = false;
+        comboQueued = false;
+        isSprinting = false;
+        animator.speed = 1f;
+        animator.SetFloat(speedHash, 0f);
+        animator.CrossFadeInFixedTime(step.State, 0.1f);
+    }
+
+    private void EndCombo()
+    {
+        comboIndex = -1;
+        currentStep = null;
+        nextAttackTime = Time.time + ComboCooldown;
+        if (!isDead) animator.CrossFadeInFixedTime(FreeMoveState, 0.2f);
+    }
+
+    private void CancelCombo()
+    {
+        if (!IsAttacking) return;
+        comboIndex = -1;
+        currentStep = null;
+        nextAttackTime = Time.time + ComboCooldown;
+    }
+
+    // Az aktuális kombólépés állapotának normalizált ideje (0..1); a beúszó (next) állapotot is nézi.
+    private float StepNormalizedTime(out bool entered)
+    {
+        AnimatorStateInfo next = animator.GetNextAnimatorStateInfo(0);
+        if (animator.IsInTransition(0) && next.IsName(currentStep.State))
+        {
+            entered = true;
+            return next.normalizedTime;
+        }
+        AnimatorStateInfo current = animator.GetCurrentAnimatorStateInfo(0);
+        entered = current.IsName(currentStep.State);
+        return entered ? current.normalizedTime : 0f;
+    }
+
+    private float StepDurationGuess()
+    {
+        AnimatorStateInfo current = animator.GetCurrentAnimatorStateInfo(0);
+        float length = current.IsName(currentStep.State) ? current.length : 0.8f;
+        return length * currentStep.HitPoint;
+    }
+
+    private bool HasState(string stateName)
+    {
+        return !string.IsNullOrEmpty(stateName) && animator.HasState(0, Animator.StringToHash(stateName));
+    }
+
+    // Az előtte lévő, közeli ellenfelek (Zorwi, Gazor, Muccer) sebződnek
+    private void DealDamage(int damage)
+    {
+        foreach (EnemyHealth enemy in EnemyHealth.All.ToArray()) // másolat: a halál kiveszi a listából
         {
             if (enemy == null || enemy.IsDead) continue;
             Vector3 toEnemy = enemy.transform.position - transform.position;
             toEnemy.y = 0f;
             if (toEnemy.magnitude > AttackRange) continue;
             if (toEnemy.sqrMagnitude > 0.01f && Vector3.Angle(transform.forward, toEnemy) > AttackAngle) continue;
-            enemy.TakeHit(AttackDamage);
+            enemy.TakeHit(damage);
         }
     }
 
-    // Azonnali halál (pl. szakadékba esés): élet 0, halál animáció, újraindulás
+    // ---------------- Célpontrögzítés ----------------
+
+    private void UpdateLockOn()
+    {
+        if (!LockOnEnabled)
+        {
+            lockTarget = null;
+            return;
+        }
+
+        if (lockTarget != null)
+        {
+            bool lost = lockTarget.IsDead ||
+                        (lockTarget.transform.position - transform.position).sqrMagnitude > LockOnRange * LockOnRange * 1.5f;
+            if (lost) lockTarget = null;
+        }
+
+        if (Input.GetKeyDown(LockOnKey))
+            lockTarget = lockTarget != null ? null : FindLockTarget();
+    }
+
+    // A kamera irányához legközelebb eső, hatótávon belüli élő ellenfél
+    private EnemyHealth FindLockTarget()
+    {
+        EnemyHealth best = null;
+        float bestScore = float.MaxValue;
+        Vector3 camForward = mainCameraTransform.forward;
+        camForward.y = 0f;
+        camForward.Normalize();
+
+        foreach (EnemyHealth enemy in EnemyHealth.All)
+        {
+            if (enemy == null || enemy.IsDead) continue;
+            Vector3 toEnemy = enemy.transform.position - transform.position;
+            toEnemy.y = 0f;
+            float distance = toEnemy.magnitude;
+            if (distance > LockOnRange) continue;
+            float angle = distance > 0.01f ? Vector3.Angle(camForward, toEnemy) : 0f;
+            float score = angle + distance * 3f;
+            if (score < bestScore)
+            {
+                bestScore = score;
+                best = enemy;
+            }
+        }
+        return best;
+    }
+
+    // ---------------- Győzelem / halál ----------------
+
+    // Győzelem (a tudás gyümölcse): a karakter megáll, többé nem irányítható és nem sebződik
+    public void Win()
+    {
+        if (isDead || hasWon) return;
+        hasWon = true;
+        StopMotion();
+    }
+
+    // Azonnali halál (pl. szakadékba esés): élet 0, halál animáció, újraindulás.
+    // A gurulás sérthetetlensége ez ellen nem véd.
     public void Kill()
     {
-        LifeHandler = -_life;
+        ChangeLife(-_life);
         if (!isDead) Die();
     }
 
     private void Die()
     {
         isDead = true;
-        pendingHitTime = -1f;
-        animator.SetFloat(speedHash, 0f);
+        StopMotion();
         animator.CrossFadeInFixedTime("Death", 0.15f);
         ShowDiePicture(null); // pl. Zorwi ölte meg: itt is megjelenik a halálkép, mint a csapdáknál
         StartCoroutine(RestartAfterDelay());
+    }
+
+    private void StopMotion()
+    {
+        comboIndex = -1;
+        currentStep = null;
+        rollUntil = 0f;
+        rollAnimated = false;
+        planarVelocity = Vector3.zero;
+        lockTarget = null;
+        animator.speed = 1f;
+        animator.SetFloat(speedHash, 0f);
     }
 
     // Egyszer jeleníti meg a halálképet; a csapdák is ezt hívják, így nem lesz belőle két példány.
@@ -191,11 +575,11 @@ public class DizovulMovement : MonoBehaviour
     // Ha a karakteren nincs beállítva halálkép, a jelenet csapdáinál beállítottat használja.
     private static GameObject FindSceneDiePicture()
     {
-        Fall fall = FindFirstObjectByType<Fall>(FindObjectsInactive.Include);
+        Fall fall = FindAnyObjectByType<Fall>(FindObjectsInactive.Include);
         if (fall != null && fall.DiePicture != null) return fall.DiePicture;
-        LordOfLie lie = FindFirstObjectByType<LordOfLie>(FindObjectsInactive.Include);
+        LordOfLie lie = FindAnyObjectByType<LordOfLie>(FindObjectsInactive.Include);
         if (lie != null && lie.DiePicture != null) return lie.DiePicture;
-        LordOfTruth truth = FindFirstObjectByType<LordOfTruth>(FindObjectsInactive.Include);
+        LordOfTruth truth = FindAnyObjectByType<LordOfTruth>(FindObjectsInactive.Include);
         if (truth != null && truth.DiePicture != null) return truth.DiePicture;
         return null;
     }

@@ -10,6 +10,12 @@ public static class DifficultySettings
     private static readonly int[] StartLives  = { 6, 4, 3 };
     private static readonly int[] ZorwiDamage = { 1, 1, 2 };
     private static readonly int[] ZorwiHits   = { 2, 3, 4 };
+    private static readonly int[] GazorDamage = { 1, 1, 2 };
+    private static readonly int[] GazorHits   = { 3, 4, 5 }; // Gazor egy ütéssel többet bír, mint Zorwi
+    private static readonly int[] MuccerPunch = { 1, 2, 2 }; // a főellenség ütése
+    private static readonly int[] MuccerMagic = { 1, 1, 2 }; // a főellenség varázslövedéke
+    private static readonly int[] MuccerHits  = { 6, 8, 10 };
+    private static readonly int[] SpearDamage = { 1, 1, 2 }; // a lándzsacsapda egy találata
 
     public static int Current
     {
@@ -23,4 +29,10 @@ public static class DifficultySettings
     public static int PlayerStartLife => StartLives[Current];
     public static int ZorwiDamagePerHit => ZorwiDamage[Current];
     public static int ZorwiHitsToDie => ZorwiHits[Current];
+    public static int GazorDamagePerHit => GazorDamage[Current];
+    public static int GazorHitsToDie => GazorHits[Current];
+    public static int MuccerPunchDamage => MuccerPunch[Current];
+    public static int MuccerMagicDamage => MuccerMagic[Current];
+    public static int MuccerHitsToDie => MuccerHits[Current];
+    public static int SpearTrapDamage => SpearDamage[Current];
 }

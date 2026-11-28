@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 528d2d1918b48bb4185ff4c9d6616e21
+timeCreated: 1492530159
+licenseType: Store
+DefaultImporter:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 85952
+  packageName: Dungeon Trap - Spear Ejector
+  packageVersion: 1.0
+  assetPath: Assets/Adventure Forge Studio/Dungeon Trap Pack/DTP_Scene/DTP_SpearEjector_DemoScene.unity
+  uploadId: 175044

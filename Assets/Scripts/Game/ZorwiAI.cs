@@ -44,7 +44,7 @@ public class ZorwiAI : MonoBehaviour
     void Start()
     {
         damage = DifficultySettings.ZorwiDamagePerHit; // Könnyű: 1, Közepes: 1, Nehéz: 2
-        playerLife = FindFirstObjectByType<DizovulMovement>();
+        playerLife = FindAnyObjectByType<DizovulMovement>();
         if (playerLife != null) player = playerLife.transform;
         else Debug.LogWarning("ZorwiAI: nem található DizovulMovement a jelenetben.");
     }

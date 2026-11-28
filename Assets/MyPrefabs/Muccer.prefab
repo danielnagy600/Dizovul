@@ -24,13 +24,13 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2917676665441255311}
-  m_LocalRotation: {x: 4.8919122e-18, y: -0.0000000017053268, z: 0.000000021182004,
-    w: 1}
+  serializedVersion: 2
+  m_LocalRotation: {x: 4.8919122e-18, y: -0.0000000017053268, z: 0.000000021182004, w: 1}
   m_LocalPosition: {x: -0.000000021905063, y: 0.96852756, z: 0.030739628}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7558653687388207290}
-  m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &4483885140449957139
 SkinnedMeshRenderer:
@@ -43,9 +43,17 @@ SkinnedMeshRenderer:
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 3
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -67,9 +75,11 @@ SkinnedMeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   serializedVersion: 2
   m_Quality: 0
   m_UpdateWhenOffscreen: 0
@@ -92,6 +102,8 @@ GameObject:
   m_Component:
   - component: {fileID: 7558653687388207290}
   - component: {fileID: 463792398312199616}
+  - component: {fileID: 989450181297998405}
+  - component: {fileID: 6962240292453940621}
   m_Layer: 0
   m_Name: Muccer
   m_TagString: Untagged
@@ -106,17 +118,18 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6827143278596360873}
+  serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -27.988617, y: -30.500725, z: -118.50983}
   m_LocalScale: {x: 2.8913, y: 2.8913, z: 2.8913}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3886397768658889088}
   m_Father: {fileID: 0}
-  m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!95 &463792398312199616
 Animator:
-  serializedVersion: 3
+  serializedVersion: 7
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -127,9 +140,66 @@ Animator:
   m_Controller: {fileID: 9100000, guid: e19b67726e2160f4086f2f0a7688aabf, type: 2}
   m_CullingMode: 1
   m_UpdateMode: 0
-  m_ApplyRootMotion: 1
+  m_ApplyRootMotion: 0
   m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
   m_WarningMessage: 
   m_HasTransformHierarchy: 0
   m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorControllerStateOnDisable: 0
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &989450181297998405
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6827143278596360873}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4db9e9ba83ced1a4188f3d3560e5e7ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MuccerAI
+  sightRange: 16
+  fieldOfView: 160
+  requireLineOfSight: 1
+  obstacleMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  loseInterestRange: 35
+  walkSpeed: 2.2
+  runSpeed: 5
+  runDistance: 8
+  turnSpeed: 5
+  snapToGround: 1
+  attackRange: 2.8
+  attackCooldown: 1.8
+  punchHitPoint: 0.45
+  punchDamage: 1
+  useMagic: 1
+  magicMinRange: 5
+  magicMaxRange: 13
+  magicCooldown: 6
+  magicCastPoint: 0.5
+  boltSpeed: 9
+  magicDamage: 1
+  boltColor: {r: 0.6, g: 0.2, b: 1, a: 1}
+  staggerCooldown: 5
+  enrageAt: 0.5
+  enrageSpeedMultiplier: 1.3
+  enrageCooldownMultiplier: 0.7
+--- !u!114 &6962240292453940621
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6827143278596360873}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0cc4c5a42aee3c4683812a9101bcbe1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MuccerHealth
+  HitsToDie: 3
+  DestroyAfter: 6

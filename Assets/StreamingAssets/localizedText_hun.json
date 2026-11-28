@@ -21,5 +21,6 @@
   "replayButton": "Ujra",
   "menuButton": "Menü",
   "youLoseText": "Vesztettél",
-  "youWinText": "A csatát megnyerted!"
+  "youWinText": "A csatát megnyerted!",
+  "defeatMuccerText": "Előbb győzd le Muccert!"
 }

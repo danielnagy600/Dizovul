@@ -6,14 +6,14 @@ using UnityEngine.UI;
 public class SetMuteToggle : MonoBehaviour
 {
     public GameObject Contorller;
-    public SettingsData CurrentSettingsData;
+    [System.NonSerialized] public SettingsData CurrentSettingsData; // futáskor töltődik be, nem a jelenetből
     private Toggle _muteToggle;
     AudioSource audioSource;
 
 
     private void Start()
     {
-        audioSource = FindObjectOfType<AudioSource>();
+        audioSource = FindAnyObjectByType<AudioSource>();
         CurrentSettingsData = Contorller.GetComponent<SettingsController>().CurrentSettingsData;
         _muteToggle = GetComponent<Toggle>();
         if (CurrentSettingsData != null)

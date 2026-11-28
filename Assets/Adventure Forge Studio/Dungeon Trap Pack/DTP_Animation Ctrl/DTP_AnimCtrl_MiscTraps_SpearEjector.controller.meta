@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 64313fa22dfcdea428ef553e779cee3c
+timeCreated: 1490780689
+licenseType: Store
+NativeFormatImporter:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 85952
+  packageName: Dungeon Trap - Spear Ejector
+  packageVersion: 1.0
+  assetPath: Assets/Adventure Forge Studio/Dungeon Trap Pack/DTP_Animation Ctrl/DTP_AnimCtrl_MiscTraps_SpearEjector.controller
+  uploadId: 175044
