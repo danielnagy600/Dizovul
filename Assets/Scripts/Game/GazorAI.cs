@@ -44,6 +44,9 @@ public class GazorAI : MonoBehaviour
     float nextAttackTime;
     float nextJumpTime;
     bool hitPending;
+    bool attackEntered;     // a kiváltott támadás állapota már elindult az Animatorban
+    float pendingSince;
+    const float PendingTimeout = 1.5f; // ha addig sem indul el a támadás, ne ragadjon be a függő sebzés
     int attackIndex;
 
     static readonly int MoveParam = Animator.StringToHash("Move");          // 0 áll, 1 sétál, 2 fut
@@ -123,7 +126,11 @@ public class GazorAI : MonoBehaviour
                     playerLife.LifeHandler = -damage; // a LifeHandler hozzáadja az értéket az élethez
             }
         }
-        if (!attacking && !animator.IsInTransition(0)) hitPending = false;
+        // A SetTrigger utáni frame-ben az Animator még nem feltétlenül lépett át: addig ne töröljük a függő sebzést
+        if (hitPending && attacking) attackEntered = true;
+        if (hitPending && !attacking && !animator.IsInTransition(0) &&
+            (attackEntered || Time.time - pendingSince > PendingTimeout))
+            hitPending = false;
 
         if (!chasing && CanSeePlayer(toPlayer, dist)) chasing = true;
         if (chasing && dist > loseInterestRange) chasing = false;
@@ -181,6 +188,8 @@ public class GazorAI : MonoBehaviour
         animator.SetTrigger(AttackTrig);
         nextAttackTime = Time.time + attackCooldown;
         hitPending = true;
+        attackEntered = false;
+        pendingSince = Time.time;
     }
 
     void Move(Vector3 delta)

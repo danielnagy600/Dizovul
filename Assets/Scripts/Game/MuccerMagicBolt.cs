@@ -12,6 +12,7 @@ public class MuccerMagicBolt : MonoBehaviour
     Vector3 direction;
     DizovulMovement target;
     float dieAt;
+    Material material;   // a lövedék saját anyagpéldánya: megsemmisüléskor fel kell szabadítani
 
     public static MuccerMagicBolt Spawn(Vector3 origin, Vector3 aimPoint, float speed, int damage, Color color, DizovulMovement target)
     {
@@ -44,7 +45,13 @@ public class MuccerMagicBolt : MonoBehaviour
         bolt.target = target;
         bolt.direction = (aimPoint - origin).normalized;
         bolt.dieAt = Time.time + bolt.lifetime;
+        bolt.material = m;
         return bolt;
+    }
+
+    void OnDestroy()
+    {
+        if (material != null) Destroy(material);
     }
 
     void Update()

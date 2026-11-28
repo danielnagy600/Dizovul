@@ -4,9 +4,9 @@ using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
 // Dizovul irányítása. A mozgás az Invector Third Person Controller (Melee Combat Template)
-// mintáját követi: séta/futás/sprint, gurulás, lágy gyorsulás és fordulás, lejtőkezelés,
+// mintáját követi: séta/futás/sprint, lágy gyorsulás és fordulás, lejtőkezelés,
 // coyote time és ugráspuffer, kardkombó, valamint opcionális célpontrögzítés (lock-on).
-// A billentyűk is az Invectoréi: Shift = sprint, CapsLock = séta, Q = gurulás, Tab = lock-on.
+// A billentyűk is az Invectoréi: Shift = sprint, CapsLock = séta, Tab = lock-on.
 public class DizovulMovement : MonoBehaviour
 {
     // Egy kombólépés: melyik Animator állapotot játssza le, mikor talál, mikortól lehet továbbütni.
@@ -58,16 +58,6 @@ public class DizovulMovement : MonoBehaviour
     [Header("Lejtők")]
     public float SteepSlideSpeed = 6f;     // a CharacterController Slope Limitjénél meredekebb lejtőn ilyen gyorsan csúszik le
 
-    [Header("Gurulás")]
-    public KeyCode RollKey = KeyCode.Q;
-    public string RollState = "Roll";      // ha az Animatorban van ilyen állapot, azt játssza le
-    public float RollDistance = 4f;
-    public float RollDuration = 0.65f;
-    public float RollCooldown = 0.9f;
-    public float RollInvulnerability = 0.45f; // ennyi ideig nem sebződik a gurulás kezdetétől
-    public AnimationCurve RollSpeedCurve = new AnimationCurve(
-        new Keyframe(0f, 1.4f), new Keyframe(0.6f, 1.1f), new Keyframe(1f, 0.2f)); // eleje gyors, a vége lassul
-
     [Header("Célpontrögzítés (lock-on)")]
     public bool LockOnEnabled = false;     // alapból kikapcsolva
     public KeyCode LockOnKey = KeyCode.Tab;
@@ -112,14 +102,6 @@ public class DizovulMovement : MonoBehaviour
     private bool comboQueued;
     private float nextAttackTime;
 
-    // gurulás állapota
-    private float rollStartTime;
-    private float rollUntil;
-    private float nextRollTime;
-    private float invulnerableUntil;
-    private Vector3 rollDirection;
-    private bool rollAnimated;
-
     private Vector3 groundNormal = Vector3.up;
     private Vector3 lastGroundNormal = Vector3.up;
     private bool groundHitThisFrame;
@@ -137,15 +119,15 @@ public class DizovulMovement : MonoBehaviour
     public bool IsDead => isDead;
     private bool hasWon;
     public bool HasWon => hasWon;   // megszerezte a tudás gyümölcsét: vége a játéknak
-    public bool IsRolling => Time.time < rollUntil;
     public bool IsAttacking => comboIndex >= 0;
-    public bool IsInvulnerable => Time.time < invulnerableUntil;
+
+    [Header("Életcsík")]
+    [SerializeField] private Slider lifeSlider; // ha üres, egyszer megkeresi (a "Life" nevű Slidert)
 
     private int _life;
     public int LifeHandler {
         set
         {
-            if (value < 0 && IsInvulnerable) return; // gurulás közben nem sebződik
             ChangeLife(value);
         }
     }
@@ -154,9 +136,28 @@ public class DizovulMovement : MonoBehaviour
     {
         if (isDead || hasWon) return;
         _life = Mathf.Clamp(_life + value, 0, 8);
-        Slider slider = FindAnyObjectByType<Slider>();
-        if (slider != null) slider.value = _life;
+        if (lifeSlider == null) lifeSlider = FindLifeSlider();
+        if (lifeSlider != null) lifeSlider.value = _life;
         if (_life <= 0) Die();
+    }
+
+    // Az életcsík: elsősorban a "Life"/"Health"/"Elet" nevű Slider, különben az első, amelyik nem hangerő-csúszka
+    private static Slider FindLifeSlider()
+    {
+        Slider[] sliders = FindObjectsByType<Slider>(FindObjectsInactive.Include);
+        foreach (Slider s in sliders)
+        {
+            if (!s.gameObject.scene.IsValid()) continue;
+            string n = s.gameObject.name.ToLowerInvariant();
+            if (n.Contains("life") || n.Contains("health") || n.Contains("elet") || n.Contains("élet")) return s;
+        }
+        foreach (Slider s in sliders)
+        {
+            if (!s.gameObject.scene.IsValid()) continue;
+            if (s.GetComponent<SetVolumeSlider>() != null || s.GetComponentInParent<SetVolumeSlider>(true) != null) continue;
+            return s;
+        }
+        return null;
     }
 
     void Start() {
@@ -213,11 +214,9 @@ public class DizovulMovement : MonoBehaviour
         UpdateCombo(grounded, move);
 
         bool attacking = IsAttacking;
-        bool rolling = IsRolling;
-        if (!rolling && rollAnimated) EndRollAnimation();
 
         // --- Ugrás: coyote time + ugráspuffer ---
-        bool canJump = !isJumping && !attacking && !rolling && Time.time - lastGroundedTime <= CoyoteTime;
+        bool canJump = !isJumping && !attacking && Time.time - lastGroundedTime <= CoyoteTime;
         if (canJump && Time.time - lastJumpPressedTime <= JumpBuffer)
         {
             velocity.y = Mathf.Sqrt(JumpHeight * -2f * Gravity);
@@ -227,25 +226,11 @@ public class DizovulMovement : MonoBehaviour
             animator.SetBool(jumpHash, true);
         }
 
-        // --- Gurulás (az ütést is megszakíthatja, ha az már talált) ---
-        bool canRoll = grounded && !rolling && Time.time >= nextRollTime && (!attacking || stepHitDone);
-        if (canRoll && Input.GetKeyDown(RollKey))
-        {
-            StartRoll(move);
-            rolling = true;
-            attacking = false;
-        }
-
-        isSprinting = grounded && !attacking && !rolling && !isWalking && Input.GetKey(SprintKey) && move.sqrMagnitude > 0.25f;
+        isSprinting = grounded && !attacking && !isWalking && Input.GetKey(SprintKey) && move.sqrMagnitude > 0.25f;
         float speedMultiplier = isSprinting ? SprintSpeedMultiplier : (isWalking ? WalkSpeedMultiplier : 1f);
 
         // --- Lágy gyorsulás / lassulás ---
-        if (rolling)
-        {
-            float t = Mathf.Clamp01((Time.time - rollStartTime) / RollDuration);
-            planarVelocity = rollDirection * (RollDistance / RollDuration) * RollSpeedCurve.Evaluate(t);
-        }
-        else if (attacking)
+        if (attacking)
         {
             // ütés közben csak egy kicsit lép előre, nem csúszik
             float stepSpeed = currentStep.StepForward / Mathf.Max(0.05f, StepDurationGuess());
@@ -264,8 +249,7 @@ public class DizovulMovement : MonoBehaviour
         // --- Forgás: csak függőleges tengely körül, sosem dől el ---
         Vector3 faceDir = Vector3.zero;
         float turnSpeed = TurnSpeed;
-        if (rolling) faceDir = rollDirection;
-        else if (attacking)
+        if (attacking)
         {
             // az ütés elején a célpont / nyomott irány felé fordul (Invector-szerűen)
             if (!stepHitDone)
@@ -312,10 +296,10 @@ public class DizovulMovement : MonoBehaviour
 
         // --- Animáció ---
         float animSpeed = 0f;
-        if (!attacking && !rolling && Speed > 0f)
+        if (!attacking && Speed > 0f)
             animSpeed = Mathf.Clamp01(new Vector3(planarVelocity.x, 0f, planarVelocity.z).magnitude / Speed);
         animator.SetFloat(speedHash, animSpeed, 0.08f, Time.deltaTime); // 0 = áll, ~0.5 = sétál, 1 = fut
-        if (!attacking && !rolling) animator.speed = isSprinting ? SprintAnimationSpeed : 1f;
+        if (!attacking) animator.speed = isSprinting ? SprintAnimationSpeed : 1f;
 
         Vector3 localMove = transform.InverseTransformDirection(move);
         animator.SetFloat(inputXHash, localMove.x);
@@ -331,30 +315,6 @@ public class DizovulMovement : MonoBehaviour
         groundHitThisFrame = true;
     }
 
-    // ---------------- Gurulás ----------------
-
-    private void StartRoll(Vector3 move)
-    {
-        CancelCombo();
-        rollDirection = move.sqrMagnitude > 0.01f ? move.normalized : transform.forward;
-        rollDirection.y = 0f;
-        rollStartTime = Time.time;
-        rollUntil = Time.time + RollDuration;
-        nextRollTime = Time.time + RollCooldown;
-        invulnerableUntil = Time.time + RollInvulnerability;
-        transform.rotation = Quaternion.LookRotation(rollDirection, Vector3.up);
-
-        animator.speed = 1f;
-        rollAnimated = HasState(RollState);
-        if (rollAnimated) animator.CrossFadeInFixedTime(RollState, 0.08f);
-    }
-
-    private void EndRollAnimation()
-    {
-        rollAnimated = false;
-        if (!isDead) animator.CrossFadeInFixedTime(FreeMoveState, 0.15f);
-    }
-
     // ---------------- Kardkombó ----------------
 
     private void UpdateCombo(bool grounded, Vector3 move)
@@ -364,7 +324,7 @@ public class DizovulMovement : MonoBehaviour
 
         if (!IsAttacking)
         {
-            if (!grounded || IsRolling || Time.time < nextAttackTime) return;
+            if (!grounded || Time.time < nextAttackTime) return;
             if (lightPressed && LightCombo != null && LightCombo.Length > 0) StartStep(0, LightCombo[0]);
             else if (heavyPressed && HeavyAttack != null) StartStep(int.MaxValue, HeavyAttack);
             return;
@@ -536,9 +496,9 @@ public class DizovulMovement : MonoBehaviour
     }
 
     // Azonnali halál (pl. szakadékba esés): élet 0, halál animáció, újraindulás.
-    // A gurulás sérthetetlensége ez ellen nem véd.
     public void Kill()
     {
+        if (hasWon || isDead) return; // győzelem után (vagy már halottként) nem halhat meg újra
         ChangeLife(-_life);
         if (!isDead) Die();
     }
@@ -556,8 +516,6 @@ public class DizovulMovement : MonoBehaviour
     {
         comboIndex = -1;
         currentStep = null;
-        rollUntil = 0f;
-        rollAnimated = false;
         planarVelocity = Vector3.zero;
         lockTarget = null;
         animator.speed = 1f;

@@ -79,13 +79,18 @@ public class FruitOfKnowledge : MonoBehaviour
         string text = HintFallback;
         if (LocalizationManager.instance != null && LocalizationManager.instance.TryGetText(HintKey, out string t)) text = t;
 
-        GUIStyle style = new GUIStyle(GUI.skin.label)
+        // A stílust egyszer hozza létre (a GUI.skin csak OnGUI-ban érvényes), csak a betűméretet frissíti
+        if (hintStyle == null)
         {
-            alignment = TextAnchor.MiddleCenter,
-            fontSize = Mathf.RoundToInt(Screen.height * 0.045f),
-            fontStyle = FontStyle.Bold
-        };
-        style.normal.textColor = Color.white;
+            hintStyle = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontStyle = FontStyle.Bold
+            };
+            hintStyle.normal.textColor = Color.white;
+        }
+        hintStyle.fontSize = Mathf.RoundToInt(Screen.height * 0.045f);
+        GUIStyle style = hintStyle;
         Rect r = new Rect(0, Screen.height * 0.12f, Screen.width, Screen.height * 0.1f);
         GUI.color = new Color(0, 0, 0, 0.6f);
         GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), text, style);
@@ -93,6 +98,7 @@ public class FruitOfKnowledge : MonoBehaviour
         GUI.Label(r, text, style);
     }
 
+    static GUIStyle hintStyle;
     static FruitOfKnowledge hintOwner;
     bool IsHintOwner()
     {

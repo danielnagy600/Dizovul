@@ -14,21 +14,27 @@ public class SetMuteToggle : MonoBehaviour
     private void Start()
     {
         audioSource = FindAnyObjectByType<AudioSource>();
-        CurrentSettingsData = Contorller.GetComponent<SettingsController>().CurrentSettingsData;
+        SettingsController settings = Contorller != null ? Contorller.GetComponent<SettingsController>() : null;
+        if (settings == null)
+        {
+            Debug.LogWarning($"SetMuteToggle: a(z) '{name}' Contorller mezője üres, vagy nincs rajta SettingsController.", this);
+            return;
+        }
+        CurrentSettingsData = settings.CurrentSettingsData;
         _muteToggle = GetComponent<Toggle>();
         if (CurrentSettingsData != null)
-            _muteToggle.isOn = CurrentSettingsData.Mute; ;
-        _muteToggle.onValueChanged.AddListener((value) =>OnMuteChanged(value));
+            _muteToggle.isOn = CurrentSettingsData.Mute;
+        _muteToggle.onValueChanged.AddListener(OnMuteChanged); // metóduscsoport: az OnDestroy le tudja venni
     }
 
     private void OnMuteChanged(bool value)
     {
-        CurrentSettingsData.Mute = value;
+        if (CurrentSettingsData != null) CurrentSettingsData.Mute = value;
         if (audioSource != null) audioSource.mute = value;
     }
 
     private void OnDestroy()
     {
-        _muteToggle.onValueChanged.RemoveListener(OnMuteChanged);
+        if (_muteToggle != null) _muteToggle.onValueChanged.RemoveListener(OnMuteChanged);
     }
 }

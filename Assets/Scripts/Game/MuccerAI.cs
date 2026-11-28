@@ -55,6 +55,9 @@ public class MuccerAI : MonoBehaviour
     float nextMagicTime;
     float nextStaggerTime;
     bool actionPending;      // a futó támadás még nem sebzett / nem lőtt
+    bool attackEntered;      // a kiváltott támadás állapota már elindult az Animatorban
+    float pendingSince;
+    const float PendingTimeout = 1.5f; // ha addig sem indul el a támadás, ne ragadjon be a függő akció
     int attackIndex;
 
     static readonly int MoveParam = Animator.StringToHash("Move");          // 0 áll, 1 sétál, 2 fut
@@ -170,7 +173,12 @@ public class MuccerAI : MonoBehaviour
                     playerLife.LifeHandler = -punchDamage; // a LifeHandler hozzáadja az értéket az élethez
             }
         }
-        if (!busy) actionPending = false;
+        // A SetTrigger utáni frame-ben az Animator még nem feltétlenül lépett át: addig ne töröljük a függő akciót
+        bool attackReached = state.IsTag("Attack") ||
+                             (animator.IsInTransition(0) && animator.GetNextAnimatorStateInfo(0).IsTag("Attack"));
+        if (actionPending && attackReached) attackEntered = true;
+        if (actionPending && !busy && (attackEntered || Time.time - pendingSince > PendingTimeout))
+            actionPending = false;
 
         if (chasing && dist > loseInterestRange) chasing = false;
         if (!chasing && CanSeePlayer(toPlayer, dist)) chasing = true;
@@ -218,6 +226,8 @@ public class MuccerAI : MonoBehaviour
         animator.SetInteger(AttackIdx, index);
         animator.SetTrigger(AttackTrig);
         actionPending = true;
+        attackEntered = false;
+        pendingSince = Time.time;
     }
 
     void CastBolt()

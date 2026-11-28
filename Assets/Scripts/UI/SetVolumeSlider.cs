@@ -15,21 +15,27 @@ public class SetVolumeSlider : MonoBehaviour
     private void Start()
     {
         audioSource = FindAnyObjectByType<AudioSource>();
-        CurrentSettingsData = Contorller.GetComponent<SettingsController>().CurrentSettingsData;
+        SettingsController settings = Contorller != null ? Contorller.GetComponent<SettingsController>() : null;
+        if (settings == null)
+        {
+            Debug.LogWarning($"SetVolumeSlider: a(z) '{name}' Contorller mezője üres, vagy nincs rajta SettingsController.", this);
+            return;
+        }
+        CurrentSettingsData = settings.CurrentSettingsData;
         _volumeChange = GetComponent<Slider>();
         if (CurrentSettingsData != null)
             _volumeChange.value = CurrentSettingsData.Volume;
-        _volumeChange.onValueChanged.AddListener(value => OnVoumeChanged(value));
+        _volumeChange.onValueChanged.AddListener(OnVoumeChanged); // metóduscsoport: az OnDestroy le tudja venni
     }
 
     private void OnVoumeChanged(float value)
     {
-        CurrentSettingsData.Volume = (int)value;
+        if (CurrentSettingsData != null) CurrentSettingsData.Volume = (int)value;
         if (audioSource != null) audioSource.volume = value / 10;
     }
 
     private void OnDestroy()
     {
-        _volumeChange.onValueChanged.RemoveListener(OnVoumeChanged);
+        if (_volumeChange != null) _volumeChange.onValueChanged.RemoveListener(OnVoumeChanged);
     }
 }
