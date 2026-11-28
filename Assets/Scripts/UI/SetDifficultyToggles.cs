@@ -20,7 +20,9 @@ public class SetDifficultyToggles : MonoBehaviour
         _difficultyLevels.Add(Medium.GetComponent<Toggle>());
         _difficultyLevels.Add(Hard.GetComponent<Toggle>());
 
-        CurrentSettingsData = Contorller.GetComponent<SettingsController>().CurrentSettingsData;
+        SettingsController controller = Contorller != null ? Contorller.GetComponent<SettingsController>() : null;
+        if (controller == null) controller = FindAnyObjectByType<SettingsController>();
+        CurrentSettingsData = controller != null ? controller.CurrentSettingsData : SettingsController.LoadSavedSettings();
         for (int i = 0; i < 3; i++)
         {
             if (i == CurrentSettingsData.Difficulty) _difficultyLevels[i].isOn = true;
@@ -62,8 +64,8 @@ public class SetDifficultyToggles : MonoBehaviour
 
     private void OnDestroy()
     {
-       _difficultyLevels[0].onValueChanged.RemoveListener((value) => OnEasyChanged(value));
-       _difficultyLevels[1].onValueChanged.RemoveListener((value) => OnMediumChanged(value));
-       _difficultyLevels[2].onValueChanged.AddListener((value) => OnHardChanged(value));
+        // Lambdát RemoveListener-rel nem lehet leszedni (és a Hard-nál véletlenül AddListener volt).
+        foreach (Toggle t in _difficultyLevels)
+            if (t != null) t.onValueChanged.RemoveAllListeners();
     }
 }

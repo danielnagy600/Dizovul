@@ -9,16 +9,33 @@ public class InfoTest1 : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-         cloneFirstTrapInfo = Instantiate(FirstTrap);
-    }
+        // Csak a játékosra reagál; más collider (kő, ellenfél, fegyver) ne nyissa/zárja be az infót.
+        if (!other.CompareTag("Player")) return;
+        if (cloneFirstTrapInfo != null) return; // már látszik, ne legyen belőle több példány
 
-    //private void OnTriggerStay(Collider other)
-    //{
-       
-    //}
+        if (FirstTrap == null)
+        {
+            Debug.LogWarning("InfoTest1: nincs beállítva a FirstTrap prefab.", this);
+            return;
+        }
+
+        cloneFirstTrapInfo = Instantiate(FirstTrap);
+    }
 
     private void OnTriggerExit(Collider other)
     {
-        Destroy(cloneFirstTrapInfo);
+        if (!other.CompareTag("Player")) return;
+        HideInfo();
+    }
+
+    private void OnDisable()
+    {
+        HideInfo();
+    }
+
+    private void HideInfo()
+    {
+        if (cloneFirstTrapInfo != null) Destroy(cloneFirstTrapInfo);
+        cloneFirstTrapInfo = null;
     }
 }

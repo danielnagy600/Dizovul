@@ -14,7 +14,31 @@ public class NavigationController : MonoBehaviour
         if (SceneManager.GetSceneByName("Menu").IsValid()){
             SceneManager.LoadSceneAsync("Settings");
         }
-        else SceneManager.LoadSceneAsync("Settings", LoadSceneMode.Additive);
+        else
+        {
+            AsyncOperation op = SceneManager.LoadSceneAsync("Settings", LoadSceneMode.Additive);
+            if (op != null) op.completed += _ => DisableDuplicatesInSettings();
+        }
+    }
+
+    /// <summary>
+    /// Játék közben a Settings additívan töltődik rá a Game-re. A Settings saját kamerájának
+    /// AudioListenere és az EventSystemje ilyenkor duplikátum ("2 audio listeners / 2 event systems"),
+    /// ezért ezeket a Settings jelenetben kikapcsoljuk.
+    /// </summary>
+    private static void DisableDuplicatesInSettings()
+    {
+        Scene settings = SceneManager.GetSceneByName("Settings");
+        if (!settings.IsValid()) return;
+
+        foreach (GameObject root in settings.GetRootGameObjects())
+        {
+            foreach (AudioListener l in root.GetComponentsInChildren<AudioListener>(true))
+                l.enabled = false;
+            foreach (UnityEngine.EventSystems.EventSystem es in root.GetComponentsInChildren<UnityEngine.EventSystems.EventSystem>(true))
+                if (es != UnityEngine.EventSystems.EventSystem.current || FindObjectsByType<UnityEngine.EventSystems.EventSystem>(FindObjectsSortMode.None).Length > 1)
+                    es.enabled = false;
+        }
     }
 
     public void Back(){

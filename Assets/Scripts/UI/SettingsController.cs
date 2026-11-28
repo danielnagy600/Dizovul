@@ -5,7 +5,21 @@ public class SettingsController : MonoBehaviour
 {
     private const string _settingsDataKey = "LocationOfStoredData";
 
-    public SettingsData CurrentSettingsData;
+    private SettingsData _currentSettingsData;
+
+    /// <summary>
+    /// Az aktuális beállítások. Ha valaki az Awake előtt kéri (pl. egy additívan betöltött jelenet
+    /// Start-ja korábban fut), akkor itt töltődik be, így soha nem null.
+    /// </summary>
+    public SettingsData CurrentSettingsData
+    {
+        get
+        {
+            if (_currentSettingsData == null) _currentSettingsData = LoadSavedSettings();
+            return _currentSettingsData;
+        }
+        set { _currentSettingsData = value; }
+    }
 
     /// <summary>A PlayerPrefs-be mentett beállítások, vagy alapértékek, ha még nincs mentés.</summary>
     public static SettingsData LoadSavedSettings()

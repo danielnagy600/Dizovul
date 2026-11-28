@@ -24,7 +24,7 @@ public class SetMuteToggle : MonoBehaviour
     private void OnMuteChanged(bool value)
     {
         CurrentSettingsData.Mute = value;
-        audioSource.mute = value;
+        if (audioSource != null) audioSource.mute = value;
     }
 
     private void OnDestroy()

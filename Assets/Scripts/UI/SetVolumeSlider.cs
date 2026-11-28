@@ -25,7 +25,7 @@ public class SetVolumeSlider : MonoBehaviour
     private void OnVoumeChanged(float value)
     {
         CurrentSettingsData.Volume = (int)value;
-        audioSource.volume = value/10;
+        if (audioSource != null) audioSource.volume = value / 10;
     }
 
     private void OnDestroy()
