@@ -14,6 +14,8 @@ public class ZorwiHealth : MonoBehaviour
     private bool isDead;
     public bool IsDead => isDead;
 
+    void Start() { HitsToDie = DifficultySettings.ZorwiHitsToDie; } // Könnyű: 2, Közepes: 3, Nehéz: 4
+
     void OnEnable()  { if (!All.Contains(this)) All.Add(this); }
     void OnDisable() { All.Remove(this); }
 

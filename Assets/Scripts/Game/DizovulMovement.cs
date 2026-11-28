@@ -31,6 +31,10 @@ public class DizovulMovement : MonoBehaviour
 
     public float RestartDelay = 3f;   // halál után ennyi másodperc múlva újraindul a jelenet
 
+    [Header("Halál")]
+    public GameObject DiePicture;     // ha üres, a jelenet csapdáinál beállított halálképet használja
+    private GameObject shownDiePicture;
+
     private Vector3 velocity;
     private bool isJumping;
     private float nextAttackTime;
@@ -65,7 +69,7 @@ public class DizovulMovement : MonoBehaviour
         fight1Hash = Animator.StringToHash("isFight1");
         fight2Hash = Animator.StringToHash("isFight2");
         speedHash = Animator.StringToHash("Speed");
-        LifeHandler = 4;
+        LifeHandler = DifficultySettings.PlayerStartLife; // Könnyű: 6, Közepes: 4, Nehéz: 3
     }
 
     void Update() {
@@ -172,7 +176,28 @@ public class DizovulMovement : MonoBehaviour
         pendingHitTime = -1f;
         animator.SetFloat(speedHash, 0f);
         animator.CrossFadeInFixedTime("Death", 0.15f);
+        ShowDiePicture(null); // pl. Zorwi ölte meg: itt is megjelenik a halálkép, mint a csapdáknál
         StartCoroutine(RestartAfterDelay());
+    }
+
+    // Egyszer jeleníti meg a halálképet; a csapdák is ezt hívják, így nem lesz belőle két példány.
+    public void ShowDiePicture(GameObject picture)
+    {
+        if (shownDiePicture != null) return;
+        if (picture == null) picture = DiePicture != null ? DiePicture : FindSceneDiePicture();
+        if (picture != null) shownDiePicture = Instantiate(picture);
+    }
+
+    // Ha a karakteren nincs beállítva halálkép, a jelenet csapdáinál beállítottat használja.
+    private static GameObject FindSceneDiePicture()
+    {
+        Fall fall = FindFirstObjectByType<Fall>(FindObjectsInactive.Include);
+        if (fall != null && fall.DiePicture != null) return fall.DiePicture;
+        LordOfLie lie = FindFirstObjectByType<LordOfLie>(FindObjectsInactive.Include);
+        if (lie != null && lie.DiePicture != null) return lie.DiePicture;
+        LordOfTruth truth = FindFirstObjectByType<LordOfTruth>(FindObjectsInactive.Include);
+        if (truth != null && truth.DiePicture != null) return truth.DiePicture;
+        return null;
     }
 
     private IEnumerator RestartAfterDelay()

@@ -29,8 +29,9 @@ public class LordOfLie : MonoBehaviour
 
     private IEnumerator ShowDiePicture()
     {
-        CloneDiePicture = Instantiate(DiePicture);
         if (player == null) player = FindFirstObjectByType<DizovulMovement>();
+        if (player != null) player.ShowDiePicture(DiePicture);
+        else CloneDiePicture = Instantiate(DiePicture);
         if (player != null) player.Kill(); // halál animáció, majd RestartDelay után újraindul
         yield return new WaitForSeconds(4);
         

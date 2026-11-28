@@ -12,7 +12,7 @@ public class Fall : MonoBehaviour
         if (!other.gameObject.CompareTag("Player")) return;
         DizovulMovement player = other.GetComponent<DizovulMovement>();
         if (player == null || player.IsDead) return;
-        if (DiePicture != null) Instantiate(DiePicture);
+        player.ShowDiePicture(DiePicture);
         player.Kill(); // RestartDelay után újraindul a jelenet
     }
 
