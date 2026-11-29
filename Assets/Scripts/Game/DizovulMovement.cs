@@ -170,10 +170,14 @@ public class DizovulMovement : MonoBehaviour
         inputXHash = Animator.StringToHash("InputX");
         inputZHash = Animator.StringToHash("InputZ");
         LifeHandler = DifficultySettings.PlayerStartLife; // Könnyű: 6, Közepes: 4, Nehéz: 3
+
+        // Halál után az utolsó mentési ponttól folytatja (pl. a 2. pálya eleje), nem a pálya elejéről
+        if (Checkpoint.HasPosition) Checkpoint.PlaceAt(transform, Checkpoint.Position, Checkpoint.Rotation);
     }
 
     void Update() {
         if (isDead || hasWon) return;
+        if (GamePause.IsPaused) return; // Esc-menü / Beállítások alatt ne vegyen fel bemenetet (pl. kattintásra ütés)
 
         InputX = Input.GetAxis("Horizontal");
         InputZ = Input.GetAxis("Vertical");
@@ -182,14 +186,18 @@ public class DizovulMovement : MonoBehaviour
         if (Input.GetButtonDown("Jump")) lastJumpPressedTime = Time.time;
 
         // --- Talaj és lejtő ---
-        lastGroundNormal = groundNormal;
-        float slopeAngle = Vector3.Angle(lastGroundNormal, Vector3.up);
-        bool onSteepSlope = controller.isGrounded && slopeAngle > controller.slopeLimit;
-        bool grounded = controller.isGrounded && !onSteepSlope;
+        // A kapszula alsó íve egy perem sarkán ferde normált ad. Ha ezt hinnénk el, a karakter
+        // földet éréskor "meredek lejtőn" állna: csúszna, és nem lehetne irányítani.
+        // Ezért a talaj dőlését a karakter közepe alatti sugárral mérjük.
+        bool nearGround = ProbeGround(out bool steepBelow, out Vector3 probeNormal);
+        bool onGround = (controller.isGrounded || nearGround) && velocity.y <= 0.01f;
+        bool onSteepSlope = onGround && steepBelow;
+        bool grounded = onGround && !onSteepSlope;
+        lastGroundNormal = onGround ? probeNormal : groundNormal;
         if (grounded) lastGroundedTime = Time.time;
         controller.stepOffset = grounded ? defaultStepOffset : 0f; // levegőben ne akadjon fel a peremeken
 
-        if (controller.isGrounded && velocity.y < 0f)
+        if (onGround && velocity.y < 0f)
         {
             velocity.y = GroundStick;
             if (isJumping)
@@ -304,6 +312,85 @@ public class DizovulMovement : MonoBehaviour
         Vector3 localMove = transform.InverseTransformDirection(move);
         animator.SetFloat(inputXHash, localMove.x);
         animator.SetFloat(inputZHash, localMove.z);
+    }
+
+    // Talajkeresés a CharacterController alja alatt (a karakter saját collidereit kihagyva).
+    // nearGround: közvetlenül alatta (legfeljebb GroundProbeDistance-re) van talaj.
+    // steepBelow: a karakter közepe alatt a Slope Limitnél meredekebb felület van.
+    // Ha a közepe egy perem fölé lóg ki, az nem számít meredeknek: ott állhat és mozoghat.
+    private readonly RaycastHit[] probeHits = new RaycastHit[8];
+    private const float GroundProbeDistance = 0.12f;
+
+    private bool ProbeGround(out bool steepBelow, out Vector3 normal)
+    {
+        steepBelow = false;
+        normal = Vector3.up;
+
+        float scale = transform.lossyScale.y;
+        float radius = controller.radius * scale * 0.95f;
+        float halfHeight = Mathf.Max(controller.height * 0.5f * scale, radius);
+        Vector3 center = transform.TransformPoint(controller.center);
+        float skin = controller.skinWidth;
+
+        // 1. Közel van-e a talaj (gömbbel, hogy a perem szélén is érzékelje)
+        bool near = false;
+        float sphereDist = halfHeight - radius + skin + GroundProbeDistance;
+        int count = Physics.SphereCastNonAlloc(center, radius, Vector3.down, probeHits, sphereDist,
+                                               ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit h = probeHits[i];
+            if (h.collider == null || h.collider.transform.IsChildOf(transform)) continue;
+            if (h.distance <= 0f) continue; // már kezdetben átfedő collider: nem talaj
+            near = true;
+            break;
+        }
+
+        // 2. A dőlés a közép alatt
+        float rayDist = halfHeight + skin + 0.4f;
+        count = Physics.RaycastNonAlloc(center, Vector3.down, probeHits, rayDist, ~0, QueryTriggerInteraction.Ignore);
+        float best = float.MaxValue;
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit h = probeHits[i];
+            if (h.collider == null || h.collider.transform.IsChildOf(transform)) continue;
+            if (h.distance < best)
+            {
+                best = h.distance;
+                normal = h.normal;
+            }
+        }
+        if (best < float.MaxValue)
+        {
+            steepBelow = Vector3.Angle(normal, Vector3.up) > controller.slopeLimit;
+        }
+        else
+        {
+            normal = Vector3.up; // a közepe egy perem fölött van: vízszintesnek vesszük
+        }
+        return near;
+    }
+
+    // Az animációk saját elmozdulása (root motion). Eddig a Unity közvetlenül a Transformot tolta el,
+    // a CharacterControlleren kívül: így a karakter belecsúszhatott a talajba/falba, és ugrás után
+    // beragadt. Most a CharacterControlleren keresztül mozgatjuk (ütközéssel), és ugrás közben
+    // egyáltalán nem: a levegőben a kód irányít, földet éréskor az ugrás-animáció ne tolja tovább.
+    void OnAnimatorMove()
+    {
+        if (animator == null || controller == null || !controller.enabled) return;
+        if (isJumping || isDead || hasWon) return;
+        if (InJumpState()) return; // a földet érés utáni kiúszás alatt se csússzon
+        Vector3 delta = animator.deltaPosition;
+        delta.y = 0f;
+        if (delta.sqrMagnitude > 0f) controller.Move(delta);
+    }
+
+    private static readonly int JumpStateHash = Animator.StringToHash("Jump 0");
+
+    private bool InJumpState()
+    {
+        if (animator.GetCurrentAnimatorStateInfo(0).shortNameHash == JumpStateHash) return true;
+        return animator.IsInTransition(0) && animator.GetNextAnimatorStateInfo(0).shortNameHash == JumpStateHash;
     }
 
     void OnControllerColliderHit(ControllerColliderHit hit)
@@ -542,6 +629,7 @@ public class DizovulMovement : MonoBehaviour
         return null;
     }
 
+    // Újraindítja a Game jelenetet; Dizovul a Start-ban az utolsó mentési pontra kerül (Checkpoint)
     private IEnumerator RestartAfterDelay()
     {
         yield return new WaitForSeconds(RestartDelay);

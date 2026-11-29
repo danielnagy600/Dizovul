@@ -47,6 +47,7 @@ public abstract class MyButton : MonoBehaviour {
     {
         var taskCompletionSource = new TaskCompletionSource<bool>();
         Tweener temp = _button.transform.DOShakeScale(_duration, _strength);
+        temp.SetUpdate(true); // skálázatlan idő: megállított játékban (Esc-menü, Beállítások) is lefut
 
         temp.onComplete = () => taskCompletionSource.TrySetResult(true);
         temp.onKill = () => taskCompletionSource.TrySetResult(false);

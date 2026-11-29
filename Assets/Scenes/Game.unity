@@ -2958,6 +2958,7 @@ MonoBehaviour:
   Dizovul: {fileID: 1787313176}
   TeleportTarget: {fileID: 1982151415}
   Level2Picture: {fileID: 7797846586764517941, guid: 183f43d595ee9a6409a725c1c08ca023, type: 3}
+  PictureSeconds: 2
 --- !u!135 &208553712
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -4172,6 +4173,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b79fc8a3955c0e440835b66a0771d8e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  MinHitSpeed: 1.5
+  LifeTime: 6
 --- !u!4 &266360547 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8716317699504684661, guid: dd9e9118dbf7a844eadbaf6d4f3aeb54, type: 3}
@@ -4334,6 +4337,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b79fc8a3955c0e440835b66a0771d8e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  MinHitSpeed: 1.5
+  LifeTime: 6
 --- !u!1001 &281928890
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -8955,6 +8960,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b79fc8a3955c0e440835b66a0771d8e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  MinHitSpeed: 1.5
+  LifeTime: 6
 --- !u!54 &513754636
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -11094,6 +11101,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b79fc8a3955c0e440835b66a0771d8e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  MinHitSpeed: 1.5
+  LifeTime: 6
 --- !u!54 &616009786
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -11409,6 +11418,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b79fc8a3955c0e440835b66a0771d8e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  MinHitSpeed: 1.5
+  LifeTime: 6
 --- !u!1 &629916372
 GameObject:
   m_ObjectHideFlags: 0
@@ -14687,7 +14698,7 @@ MeshCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 5
-  m_Convex: 1
+  m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 9013595494363702122, guid: 501824f599ae0a7419850fa3d6cf8d0c, type: 3}
 --- !u!1 &779874978
@@ -15968,7 +15979,7 @@ MeshCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 5
-  m_Convex: 1
+  m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 5882471124232659655, guid: 501824f599ae0a7419850fa3d6cf8d0c, type: 3}
 --- !u!1 &832298101 stripped
@@ -17636,6 +17647,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b79fc8a3955c0e440835b66a0771d8e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  MinHitSpeed: 1.5
+  LifeTime: 6
 --- !u!4 &908179076 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: b570c5d4dfcf1c246aa393a7d37c2849, type: 3}
@@ -20731,6 +20744,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b79fc8a3955c0e440835b66a0771d8e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  MinHitSpeed: 1.5
+  LifeTime: 6
 --- !u!1 &1030421185 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2789084347181069081, guid: f714e6a91efdaf5479c8548a6e797687, type: 3}
@@ -21583,6 +21598,92 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 9.985575, y: 4.31, z: 5.3}
   m_Center: {x: -0.5466693, y: 0.05338386, z: 1}
+--- !u!1001 &1093226994
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1376262040}
+    m_Modifications:
+    - target: {fileID: 4033374584770994914, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b8cdcfe9fc9a6f449986ec9ad9ef110f, type: 2}
+    - target: {fileID: 4033374584772763650, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+      propertyPath: m_RootOrder
+      value: 34
+      objectReference: {fileID: 0}
+    - target: {fileID: 4033374584772763650, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.80315125
+      objectReference: {fileID: 0}
+    - target: {fileID: 4033374584772763650, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.6714284
+      objectReference: {fileID: 0}
+    - target: {fileID: 4033374584772763650, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.4401758
+      objectReference: {fileID: 0}
+    - target: {fileID: 4033374584772763650, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 94.19876
+      objectReference: {fileID: 0}
+    - target: {fileID: 4033374584772763650, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.875782
+      objectReference: {fileID: 0}
+    - target: {fileID: 4033374584772763650, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -17.39206
+      objectReference: {fileID: 0}
+    - target: {fileID: 4033374584772763650, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.09164789
+      objectReference: {fileID: 0}
+    - target: {fileID: 4033374584772763650, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.6917074
+      objectReference: {fileID: 0}
+    - target: {fileID: 4033374584772763650, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.7161534
+      objectReference: {fileID: 0}
+    - target: {fileID: 4033374584772763650, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.016307753
+      objectReference: {fileID: 0}
+    - target: {fileID: 4033374584772763650, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 5.937
+      objectReference: {fileID: 0}
+    - target: {fileID: 4033374584772763650, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: -171.103
+      objectReference: {fileID: 0}
+    - target: {fileID: 4033374584772763650, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: -87.548
+      objectReference: {fileID: 0}
+    - target: {fileID: 4033374584773262370, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+      propertyPath: m_Name
+      value: Rock1C (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 4033374584773262370, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 4294967295
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+--- !u!4 &1093226995 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4033374584772763650, guid: 32117a8262e67a24e954f892e4d51324, type: 3}
+  m_PrefabInstance: {fileID: 1093226994}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1095842838
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -21735,6 +21836,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b79fc8a3955c0e440835b66a0771d8e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  MinHitSpeed: 1.5
+  LifeTime: 6
 --- !u!1 &1097522317 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1689800046168692628, guid: 86d2d518e825feb4d9236be0c4cf212c, type: 3}
@@ -27616,6 +27719,7 @@ Transform:
   - {fileID: 374905938}
   - {fileID: 1651026109}
   - {fileID: 1668271213}
+  - {fileID: 1093226995}
   - {fileID: 312457071}
   - {fileID: 282777461}
   - {fileID: 387905740}
@@ -28277,6 +28381,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b79fc8a3955c0e440835b66a0771d8e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  MinHitSpeed: 1.5
+  LifeTime: 6
 --- !u!1001 &1408956621
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -29231,7 +29337,7 @@ MeshCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 5
-  m_Convex: 1
+  m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 9013595494363702122, guid: 501824f599ae0a7419850fa3d6cf8d0c, type: 3}
 --- !u!4 &1433079935 stripped
@@ -33554,6 +33660,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b79fc8a3955c0e440835b66a0771d8e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  MinHitSpeed: 1.5
+  LifeTime: 6
 --- !u!54 &1656593820
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -34398,6 +34506,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   startPicture: {fileID: 0}
+  ShowSeconds: 5
 --- !u!1001 &1694979616
 PrefabInstance:
   m_ObjectHideFlags: 0

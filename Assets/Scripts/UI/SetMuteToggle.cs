@@ -1,5 +1,3 @@
-﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,12 +6,10 @@ public class SetMuteToggle : MonoBehaviour
     public GameObject Contorller;
     [System.NonSerialized] public SettingsData CurrentSettingsData; // futáskor töltődik be, nem a jelenetből
     private Toggle _muteToggle;
-    AudioSource audioSource;
 
 
     private void Start()
     {
-        audioSource = FindAnyObjectByType<AudioSource>();
         SettingsController settings = Contorller != null ? Contorller.GetComponent<SettingsController>() : null;
         if (settings == null)
         {
@@ -29,8 +25,10 @@ public class SetMuteToggle : MonoBehaviour
 
     private void OnMuteChanged(bool value)
     {
-        if (CurrentSettingsData != null) CurrentSettingsData.Mute = value;
-        if (audioSource != null) audioSource.mute = value;
+        if (CurrentSettingsData == null) return;
+        CurrentSettingsData.Mute = value;
+        // Az egész játékot némítja (AudioListener), nem egy véletlenszerű AudioSource-ot
+        SettingsController.ApplyAudio(CurrentSettingsData.Volume, CurrentSettingsData.Mute);
     }
 
     private void OnDestroy()

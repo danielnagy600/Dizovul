@@ -1,5 +1,3 @@
-﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 
@@ -12,22 +10,27 @@ public class SetTextureQualityDropdown : MonoBehaviour
 
     private void Start()
     {
-        CurrentSettingsData = Contorller.GetComponent<SettingsController>().CurrentSettingsData;
-        _textureQualityDropdown = GetComponent<TMP_Dropdown>(); 
-        if(CurrentSettingsData!=null)
-        _textureQualityDropdown.value = CurrentSettingsData.GraphicalQualityLevel; ;
+        SettingsController settings = Contorller != null ? Contorller.GetComponent<SettingsController>() : null;
+        if (settings == null)
+        {
+            Debug.LogWarning($"SetTextureQualityDropdown: a(z) '{name}' Contorller mezője üres, vagy nincs rajta SettingsController.", this);
+            return;
+        }
+        CurrentSettingsData = settings.CurrentSettingsData;
+        _textureQualityDropdown = GetComponent<TMP_Dropdown>();
+        if (CurrentSettingsData != null)
+            _textureQualityDropdown.value = CurrentSettingsData.GraphicalQualityLevel;
         _textureQualityDropdown.onValueChanged.AddListener(OnDropdownChanged);
-       
     }
 
     private void OnDropdownChanged(int QualityLevel)
     {
-        CurrentSettingsData.GraphicalQualityLevel = QualityLevel;
-        QualitySettings.SetQualityLevel(QualityLevel, true);
+        if (CurrentSettingsData != null) CurrentSettingsData.GraphicalQualityLevel = QualityLevel;
+        SettingsController.ApplyQuality(QualityLevel);
     }
 
     private void OnDestroy()
     {
-        _textureQualityDropdown.onValueChanged.RemoveListener(OnDropdownChanged);
+        if (_textureQualityDropdown != null) _textureQualityDropdown.onValueChanged.RemoveListener(OnDropdownChanged);
     }
 }

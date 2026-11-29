@@ -16,15 +16,29 @@ public static class DifficultySettings
     private static readonly int[] MuccerMagic = { 1, 1, 2 }; // a főellenség varázslövedéke
     private static readonly int[] MuccerHits  = { 6, 8, 10 };
     private static readonly int[] SpearDamage = { 1, 1, 2 }; // a lándzsacsapda egy találata
+    private static readonly int[] StoneDamage = { 1, 1, 2 }; // a leeső kő egy találata
+
+    // A mentett nehézséget csak egyszer olvassuk be; a Beállítások mentése (Reload) frissíti
+    private static int cachedDifficulty = -1;
 
     public static int Current
     {
         get
         {
-            int d = SettingsController.LoadSavedSettings().Difficulty;
-            return d < Easy || d > Hard ? Medium : d;
+            if (cachedDifficulty < 0)
+            {
+                int d = SettingsController.LoadSavedSettings().Difficulty;
+                cachedDifficulty = d < Easy || d > Hard ? Medium : d;
+            }
+            return cachedDifficulty;
         }
     }
+
+    /// <summary>A következő lekérdezés újraolvassa a mentett nehézséget (a Beállítások mentésekor hívódik).</summary>
+    public static void Reload() => cachedDifficulty = -1;
+
+    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => cachedDifficulty = -1;
 
     public static int PlayerStartLife => StartLives[Current];
     public static int ZorwiDamagePerHit => ZorwiDamage[Current];
@@ -35,4 +49,5 @@ public static class DifficultySettings
     public static int MuccerMagicDamage => MuccerMagic[Current];
     public static int MuccerHitsToDie => MuccerHits[Current];
     public static int SpearTrapDamage => SpearDamage[Current];
+    public static int FallingStoneDamage => StoneDamage[Current];
 }

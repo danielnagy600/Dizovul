@@ -1,5 +1,3 @@
-﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,12 +7,10 @@ public class SetVolumeSlider : MonoBehaviour
     [System.NonSerialized] public SettingsData CurrentSettingsData; // futáskor töltődik be, nem a jelenetből
 
     private Slider _volumeChange;
-    AudioSource audioSource;
 
 
     private void Start()
     {
-        audioSource = FindAnyObjectByType<AudioSource>();
         SettingsController settings = Contorller != null ? Contorller.GetComponent<SettingsController>() : null;
         if (settings == null)
         {
@@ -30,8 +26,10 @@ public class SetVolumeSlider : MonoBehaviour
 
     private void OnVoumeChanged(float value)
     {
-        if (CurrentSettingsData != null) CurrentSettingsData.Volume = (int)value;
-        if (audioSource != null) audioSource.volume = value / 10;
+        if (CurrentSettingsData == null) return;
+        CurrentSettingsData.Volume = Mathf.RoundToInt(value);
+        // Az egész játék hangereje (AudioListener), nem egy véletlenszerű AudioSource
+        SettingsController.ApplyAudio(CurrentSettingsData.Volume, CurrentSettingsData.Mute);
     }
 
     private void OnDestroy()
