@@ -116,7 +116,7 @@ public class ZorwiAI : MonoBehaviour
         Vector3 eye = transform.position + Vector3.up * 1.6f;
         Vector3 target = player.position + Vector3.up * 1.0f;
         if (Physics.Linecast(eye, target, out RaycastHit hit, obstacleMask, QueryTriggerInteraction.Ignore))
-            return hit.transform == player || hit.transform.IsChildOf(player);
+            return hit.transform == player || hit.transform.IsChildOf(player) || hit.transform.IsChildOf(transform);
         return true;
     }
 

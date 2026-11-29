@@ -106,6 +106,13 @@ public class DizovulMovement : MonoBehaviour
     private Vector3 lastGroundNormal = Vector3.up;
     private bool groundHitThisFrame;
     private float defaultStepOffset;
+    private float airStuckTime;
+    private Vector3 hangNormal;
+    private const float LedgeSlideOffSpeed = 2.5f; // ennyivel tolja le a peremről, ha fennakadt (m/s)
+    private const float MaxFallSpeed = -30f;       // esési sebesség korlátja
+    private Vector3 enemyBelowPush;
+    private float enemyBelowTime = -10f;
+    private const float EnemyHeadSlideSpeed = 3f;  // ennyivel tolja le az ellenség fejéről (m/s)
 
     private EnemyHealth lockTarget;
     public EnemyHealth LockTarget => lockTarget;
@@ -298,9 +305,52 @@ public class DizovulMovement : MonoBehaviour
             horizontal += slideDir * SteepSlideSpeed;
         }
 
+        // --- Peremen "fennakadás" ellen ---
+        // A CharacterController kapszulája egy perem sarkán vagy meredek felületen fennakadhat:
+        // esne, de nem tud lejjebb menni, és a kód sem tekinti talajnak, így a levegőben marad.
+        // Ilyenkor lecsúsztatjuk a peremről, és ha ez sem segít, talajnak vesszük, hogy irányítható maradjon.
+        if (airStuckTime > 0f && hangNormal.sqrMagnitude > 0f)
+        {
+            Vector3 away = new Vector3(hangNormal.x, 0f, hangNormal.z);
+            if (away.sqrMagnitude < 0.0001f) away = -transform.forward;
+            horizontal += away.normalized * LedgeSlideOffSpeed;
+        }
+
+        // Ellenség fejére nem lehet felállni: lecsúszik róla
+        if (Time.time - enemyBelowTime < 0.1f) horizontal += enemyBelowPush * EnemyHeadSlideSpeed;
+
+        velocity.y = Mathf.Max(velocity.y, MaxFallSpeed);
         groundNormal = Vector3.up; // a Move közbeni ütközések frissítik
         groundHitThisFrame = false;
-        controller.Move((horizontal + Vector3.up * velocity.y) * Time.deltaTime);
+        float yBefore = transform.position.y;
+        CollisionFlags flags = controller.Move((horizontal + Vector3.up * velocity.y) * Time.deltaTime);
+        float yMoved = transform.position.y - yBefore;
+
+        if ((flags & CollisionFlags.Above) != 0 && velocity.y > 0f) velocity.y = 0f; // plafonba ütközött
+
+        bool hanging = !onGround && velocity.y < -1f && groundHitThisFrame &&
+                       yMoved > velocity.y * Time.deltaTime * 0.25f; // esnie kellene, de alig mozdult lefelé
+        if (hanging)
+        {
+            airStuckTime += Time.deltaTime;
+            hangNormal = groundNormal;
+            if (airStuckTime > 0.35f)
+            {
+                // végső mentőöv: álló helyzetnek vesszük (lehet ugrani, mozogni)
+                velocity.y = GroundStick;
+                lastGroundedTime = Time.time;
+                if (isJumping)
+                {
+                    isJumping = false;
+                    animator.SetBool(jumpHash, false);
+                }
+            }
+        }
+        else
+        {
+            airStuckTime = 0f;
+            hangNormal = Vector3.zero;
+        }
 
         // --- Animáció ---
         float animSpeed = 0f;
@@ -327,7 +377,7 @@ public class DizovulMovement : MonoBehaviour
         normal = Vector3.up;
 
         float scale = transform.lossyScale.y;
-        float radius = controller.radius * scale * 0.95f;
+        float radius = controller.radius * scale * 0.99f; // a kapszula pereme alatti élt is érzékelje
         float halfHeight = Mathf.Max(controller.height * 0.5f * scale, radius);
         Vector3 center = transform.TransformPoint(controller.center);
         float skin = controller.skinWidth;
@@ -341,6 +391,7 @@ public class DizovulMovement : MonoBehaviour
         {
             RaycastHit h = probeHits[i];
             if (h.collider == null || h.collider.transform.IsChildOf(transform)) continue;
+            if (h.collider.GetComponentInParent<EnemyHealth>() != null) continue; // ellenség feje nem talaj
             if (h.distance <= 0f) continue; // már kezdetben átfedő collider: nem talaj
             near = true;
             break;
@@ -354,6 +405,7 @@ public class DizovulMovement : MonoBehaviour
         {
             RaycastHit h = probeHits[i];
             if (h.collider == null || h.collider.transform.IsChildOf(transform)) continue;
+            if (h.collider.GetComponentInParent<EnemyHealth>() != null) continue; // ellenség feje nem talaj
             if (h.distance < best)
             {
                 best = h.distance;
@@ -395,6 +447,19 @@ public class DizovulMovement : MonoBehaviour
 
     void OnControllerColliderHit(ControllerColliderHit hit)
     {
+        // ellenség: nem talaj; ha felülről érintjük, lecsúsztatjuk róla
+        if (hit.collider.GetComponentInParent<EnemyHealth>() != null)
+        {
+            if (hit.normal.y > 0.2f)
+            {
+                Vector3 away = transform.position - hit.collider.bounds.center;
+                away.y = 0f;
+                enemyBelowPush = away.sqrMagnitude > 0.0001f ? away.normalized : -transform.forward;
+                enemyBelowTime = Time.time;
+            }
+            return;
+        }
+
         // csak az alattunk lévő felület számít talajnak
         if (hit.moveDirection.y > -0.3f || hit.normal.y <= 0f) return;
         // több érintkezésnél a laposabb felület számít
@@ -518,7 +583,9 @@ public class DizovulMovement : MonoBehaviour
             if (enemy == null || enemy.IsDead) continue;
             Vector3 toEnemy = enemy.transform.position - transform.position;
             toEnemy.y = 0f;
-            if (toEnemy.magnitude > AttackRange) continue;
+            // Az ellenség teste (collider) felületéig mérünk: a nagy Muccer közepéig nem érne el a kard,
+            // mióta nem lehet belesétálni.
+            if (toEnemy.magnitude - enemy.BodyRadius > AttackRange) continue;
             if (toEnemy.sqrMagnitude > 0.01f && Vector3.Angle(transform.forward, toEnemy) > AttackAngle) continue;
             enemy.TakeHit(damage);
         }
