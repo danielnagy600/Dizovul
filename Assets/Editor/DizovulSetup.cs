@@ -1,84 +1,22 @@
 #if UNITY_EDITOR
-using System.Linq;
 using Unity.Cinemachine;
 using Unity.Cinemachine.TargetTracking;
 using UnityEditor;
-using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Dizovul mozgásához tartozó beállítások (az Invector Third Person Controller mintájára).
-//
-// Tools > Dizovul > Gurulás animáció beállítása
-//   Ha van Assets/Characters/Dizovul/Art/Animations/Roll.fbx (pl. Mixamo "Stand To Roll"),
-//   felvesz egy "Roll" állapotot a DizovulAC-ba. A DizovulMovement kódból indítja és zárja le,
-//   ezért átmenet nem kell. Animáció nélkül a gurulás gyors kitérésként működik.
-//   Ha a Roll.fbx megvan, de az állapot még nincs, a projekt megnyitásakor magától lefut.
 //
 // Tools > Dizovul > Kamera beállítása (Invector-stílus)
 //   A régi (elavult) CinemachineFreeLook kamerát kikapcsolja (nem törli), és helyette
 //   Cinemachine 3 kamerát hoz létre: vállmagasságra néz, egérrel körbeforgatható,
 //   görgővel zoomol, és falnál előrehúzódik, hogy a karakter mindig látsszon.
 //   A Game jelenetnek nyitva kell lennie.
-[InitializeOnLoad]
+
 public static class DizovulSetup
 {
-    const string ControllerPath = "Assets/Characters/Dizovul/Art/Animations/DizovulAC.controller";
-    const string RollClipPath = "Assets/Characters/Dizovul/Art/Animations/Roll.fbx";
-    const string RollState = "Roll";
     const string NewCameraName = "Third Person Camera (Invector)";
     const string CameraTargetName = "CameraTarget";
-
-    static DizovulSetup()
-    {
-        EditorApplication.delayCall += () =>
-        {
-            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-            if (RollNeedsSetup()) SetupRoll();
-        };
-    }
-
-    static AnimationClip LoadRollClip()
-    {
-        return AssetDatabase.LoadAllAssetsAtPath(RollClipPath)
-            .OfType<AnimationClip>()
-            .FirstOrDefault(c => !c.name.StartsWith("__preview__"));
-    }
-
-    static bool RollNeedsSetup()
-    {
-        var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
-        if (controller == null || LoadRollClip() == null) return false;
-        return controller.layers[0].stateMachine.states.All(s => s.state.name != RollState);
-    }
-
-    [MenuItem("Tools/Dizovul/Gurulás animáció beállítása")]
-    public static void SetupRoll()
-    {
-        var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
-        var clip = LoadRollClip();
-        if (controller == null)
-        {
-            Debug.LogError("DizovulSetup: nem található " + ControllerPath);
-            return;
-        }
-        if (clip == null)
-        {
-            Debug.LogWarning("DizovulSetup: nincs gurulás animáció. Tölts le egyet (pl. Mixamo: \"Stand To Roll\", " +
-                             "In Place kikapcsolva, Without Skin), és mentsd ide: " + RollClipPath +
-                             ". Rig: Humanoid, Avatar: a Dizovul többi animációjáé.");
-            return;
-        }
-
-        var sm = controller.layers[0].stateMachine;
-        var existing = sm.states.FirstOrDefault(s => s.state.name == RollState).state;
-        var state = existing != null ? existing : sm.AddState(RollState, new Vector3(300, 300, 0));
-        state.motion = clip;
-        state.writeDefaultValues = true;
-        EditorUtility.SetDirty(controller);
-        AssetDatabase.SaveAssets();
-        Debug.Log("DizovulSetup: a Roll állapot kész a DizovulAC-ban (" + clip.name + ").");
-    }
 
     [MenuItem("Tools/Dizovul/Kamera beállítása (Invector-stílus)")]
     public static void SetupCamera()

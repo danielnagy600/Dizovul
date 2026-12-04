@@ -1,0 +1,46 @@
+%% Dizovul mozgása – a DizovulMovement.cs Update() ciklusa nagy vonalakban
+flowchart TD
+    classDef input fill:#E3F2FD,stroke:#1565C0,color:#0D47A1
+    classDef logic fill:#F5F5F5,stroke:#616161,color:#212121
+    classDef decision fill:#FFF8E1,stroke:#F9A825,color:#5D4037
+    classDef action fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
+    classDef anim fill:#F3E5F5,stroke:#6A1B9A,color:#4A148C
+    classDef stop fill:#FFEBEE,stroke:#C62828,color:#B71C1C
+
+    START([Minden képkocka: Update]):::logic --> STOP{Halott, győzött<br/>vagy szünet?}:::decision
+    STOP -- igen --> NOP([Nincs irányítás]):::stop
+    STOP -- nem --> IN[/Bemenet: WASD, Space,<br/>bal/jobb egérgomb, Shift, CapsLock/]:::input
+
+    IN --> GROUND[Talajérzékelés<br/>gömb- és sugárvetés a karakter alatt]:::logic
+    GROUND --> SLOPE{Talajon van?<br/>Meredek a lejtő?}:::decision
+    SLOPE -- talajon, járható --> G[Talajon: lépcsőmászás be,<br/>coyote time indul]:::action
+    SLOPE -- túl meredek --> SL[Lecsúszás a lejtőn]:::action
+    SLOPE -- levegőben --> AIR[Levegőben: csökkentett irányítás]:::action
+
+    G --> DIR
+    SL --> DIR
+    AIR --> DIR
+    DIR[Mozgásirány a kamera<br/>vízszintes iránya szerint]:::logic
+
+    DIR --> ATK{Ütés?<br/>bal / jobb klikk}:::decision
+    ATK -- igen --> COMBO[Kardkombó<br/>Fight1 → Attack1 → Attack2,<br/>nehéz ütés: Fight2]:::action
+    COMBO --> HIT[Találat az animáció adott pontján:<br/>a közeli, előtte álló ellenség sebződik]:::action
+    ATK -- nem --> JUMP{Ugrás?<br/>Space + ugráspuffer + coyote time}:::decision
+
+    JUMP -- igen --> J[Felfelé sebesség,<br/>Jump animáció]:::action
+    JUMP -- nem --> SPEED
+
+    HIT --> SPEED
+    J --> SPEED
+    SPEED[Célsebesség: séta / futás / sprint<br/>lágy gyorsulás és lassulás]:::logic
+
+    SPEED --> ROT[Forgás a haladási irány felé<br/>csak függőleges tengely körül]:::logic
+    ROT --> GRAV[Gravitáció<br/>gyorsabb esés, rövid ugrás, ha a Space-t elengedi]:::logic
+    GRAV --> MOVE[CharacterController.Move<br/>ütközéssel együtt]:::action
+    MOVE --> LEDGE{Fennakadt egy peremen<br/>vagy ellenség fején?}:::decision
+    LEDGE -- igen --> PUSH[Letolás a peremről,<br/>0,35 mp után talajnak veszi]:::action
+    LEDGE -- nem --> ANIM
+    PUSH --> ANIM
+    ANIM[Animator: Speed paraméter<br/>Állás → Séta → Futás blend tree]:::anim
+    ANIM --> ROOT[Root motion a CharacterControlleren át<br/>ugrás közben kikapcsolva]:::anim
+    ROOT --> START
